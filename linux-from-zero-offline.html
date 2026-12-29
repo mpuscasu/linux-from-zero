@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Linux from zero lab</title>
+<meta name="claude:search" content="An interactive Linux course for complete beginners, with a simulated terminal in the page. The learner reads a short lesson, types real commands to solve missions, repeats them without hints, and takes a timed final test. Ten lessons cover shell basics, files, permissions, links and archives, in English and Romanian. Night-time server room look with Mo, a tired moth who works as a system administrator. Unofficial RHCSA practice lab, command line trainer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Poppins:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--night:#211d40;--deep:#15122b;--desk:#4d2f3f;--lamp:#ffb84d;--cream:#fff3dc;--rust:#c9764a;--mint:#7fe0b0;--red:#ff7d70;--sky:#a9b4ff;--ink:#f4f0ff;--soft:#bdb5dd;--line:#4a4378;--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--night);color:var(--ink);font:16px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.12;text-wrap:balance}
+button,.btn{font:600 16px/1.2 Poppins,system-ui,sans-serif;min-height:44px;padding:10px 18px;border-radius:12px;border:0;background:#3a3465;color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:hover{filter:brightness(1.12)}button.go{background:var(--lamp);color:#241a3a}button.plain{background:none;border:2px solid var(--line)}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.in{width:min(1080px,100%);margin:auto;padding-inline:max(16px,3vw)}
+pre{margin:0;overflow-x:auto;font:500 14.5px/1.6 var(--mono)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@keyframes blink{0%,94%,100%{transform:scaleY(0)}96.5%{transform:scaleY(1)}}
+@keyframes hop{0%,100%{transform:none}40%{transform:translateY(-7px)}}
+.lid{transform-box:fill-box;transform-origin:top;transform:scaleY(0);animation:blink 4.6s infinite}.hop{animation:hop .45s 2}
+</style></head><body>
+<main id="app"></main>
+<noscript><p style="padding:24px">This lab needs JavaScript. / Laboratorul are nevoie de JavaScript.</p></noscript>
+<style>
+/* home */
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-block:12px}
+.top b{font-size:15px}.lang{display:flex;background:var(--deep);border-radius:12px;padding:3px}.lang button{min-height:38px;min-width:46px;padding:4px 10px;background:none;font-size:14px;color:var(--soft)}.lang button[aria-pressed=true]{background:#3a3465;color:var(--ink)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:end;gap:8px 32px}
+.hero .say{padding-block:28px 44px;align-self:center;display:grid;gap:16px;justify-items:start}
+.hero h1{font-size:clamp(34px,6.4vw,54px);font-weight:700;letter-spacing:-.02em}.hero p{max-width:36em;font-size:17px;color:#ddd6f5}
+.scene{display:block;width:100%;height:auto}
+.herow{background:linear-gradient(var(--night),#352c5c);border-bottom:14px solid #7a4a50}
+.list{background:var(--desk);padding-block:32px 40px}.list h2,.next h2{font-size:26px;margin-bottom:14px}
+.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px;margin:0;padding:0;list-style:none}
+.rows button{width:100%;min-height:76px;text-align:left;display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;background:#3b2331;border-radius:14px;padding:12px 14px;font-weight:600}
+.rows i{font:700 17px var(--mono);width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:#5f3c4e;color:var(--cream)}
+.rows small{display:block;font:500 13px/1.4 var(--mono);color:#dcbfc6;margin-top:3px}.rows em{font:600 13px Poppins;color:var(--mint)}
+.rows .done i{background:var(--mint);color:#12301f}.rows .exam{background:var(--lamp);color:#241a3a}.rows .exam small{color:#5a3a10;font-family:Poppins}.rows .exam i{background:#241a3a;color:var(--lamp)}.rows .exam em{color:#241a3a}
+.next{background:var(--deep);padding-block:32px 48px}.next p{max-width:66ch;color:var(--soft)}.next ul{margin:16px 0 22px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:2px 28px}.next li{padding:9px 0;border-bottom:1px solid #2f2a52}.next small{display:block;font-size:14px;color:var(--soft);max-width:75ch;margin-top:14px}
+@media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr);gap:0}.hero .say{padding-block:14px 6px;gap:12px}.hero p{font-size:16px}.scene{width:calc(100% + 32px);margin-inline:-16px}}
+.dl{display:inline-flex;align-items:center;min-height:48px;padding:10px 18px;border-radius:12px;background:var(--lamp);color:#241a3a;font-weight:600;text-decoration:none}
+/* lesson */
+.bar{display:flex;align-items:center;gap:10px;padding:8px max(12px,2vw);background:var(--deep)}
+.bar h1{font-size:17px;flex:1;font-weight:600}.bar button{padding:8px 14px;font-size:15px}
+.steps{display:flex;gap:4px;padding:0 max(12px,2vw) 10px;background:var(--deep)}.steps span{flex:1;border-top:4px solid #3a3465;padding-top:5px;font-size:13px;color:var(--soft)}.steps .on{border-color:var(--lamp);color:var(--ink);font-weight:600}.steps .ok{border-color:var(--mint)}
+.read{padding-block:26px 40px;display:grid;gap:26px;max-width:760px}.read h2{font-size:22px;margin-bottom:6px}.read p{max-width:62ch;font-size:17px}.read pre{background:var(--deep);border-radius:12px;padding:14px 16px;margin-top:12px;color:var(--cream)}
+.read .go{justify-self:start;min-height:52px;font-size:17px;padding-inline:26px}
+.lab{height:var(--vh,100dvh);display:flex;flex-direction:column;overflow:hidden}
+.work{flex:1;min-height:0;display:flex;flex-direction:column}
+.task{display:grid;grid-template-columns:84px minmax(0,1fr);gap:4px 12px;padding:10px max(12px,2vw) 12px;background:#352c5c;align-items:start;overflow-y:auto;max-height:54%}
+.task .mo{width:84px;grid-row:span 2}.mo{background:#211d40;border-radius:18px}.task .yes{font-size:14.5px;color:var(--mint);margin-bottom:6px}.task .m{font-weight:600;font-size:17px;line-height:1.4}.task .hint{font-size:15px;color:#ffdf9f;margin-top:6px}.task .n{font-size:13px;color:var(--soft)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.acts button{font-size:15px;padding:8px 14px}.acts button:not(.go){background:#51478a}
+.term{flex:1;min-height:90px;overflow:auto;background:#12101f;padding:12px max(12px,2vw);font:500 15px/1.55 var(--mono);cursor:text;overscroll-behavior:contain}
+.term div{white-space:pre-wrap;overflow-wrap:anywhere}.term .e{color:var(--red)}.term .p{color:var(--lamp)}.term .ok{color:var(--mint)}.term .s{color:var(--soft)}
+.line{display:flex}.line label{color:var(--lamp);white-space:pre;flex:none}.line input{flex:1;font:500 16px/1.45 var(--mono);background:none;border:0;color:var(--ink);padding:0;outline:0;caret-color:var(--lamp)}
+.keys{display:flex;gap:5px;padding:6px 8px;background:var(--deep);overflow-x:auto}.keys button{flex:1 0 auto;min-width:40px;padding:6px 9px;font:700 15px var(--mono);border-radius:9px}
+.sheet{padding:10px max(12px,2vw) 12px;background:#352c5c;max-height:46%;overflow-y:auto}.sheet ol{margin:8px 0 0;padding-left:28px;display:grid;gap:7px;font-size:15.5px}.sheet li::marker{color:var(--lamp);font-weight:700}
+.sheet .r{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.sheet time{font:700 20px var(--mono);color:var(--lamp);flex:1}
+.res{padding-block:26px 48px;display:grid;gap:18px;max-width:760px}.res .big{display:grid;grid-template-columns:120px minmax(0,1fr);gap:18px;align-items:center}.res .big b{display:block;font-size:44px;line-height:1.1}.res ul{list-style:none;margin:0;padding:0}.res li{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.res li b{color:var(--mint)}.res li.no b{color:var(--red)}
+@media(min-width:900px){.work{flex-direction:row}.task{width:380px;max-height:none;grid-template-columns:minmax(0,1fr);align-content:start;padding:22px}.task .mo{width:210px;margin:auto;grid-row:auto}.sheet{width:420px;max-height:none;padding:20px}.termbox{flex:1}.term{font-size:16px;padding:20px}}
+.termbox{flex:1;min-height:0;display:flex;flex-direction:column}
+@media(max-height:560px) and (max-width:899px){.steps{display:none}.bar{padding-block:3px}.task{grid-template-columns:48px minmax(0,1fr);padding-block:6px}.task .mo{width:48px}.task .m{font-size:15.5px}.task .yes{display:none}.acts{margin-top:6px}}
+</style>
+<script>
+// A small simulated shell: file tree, users' permissions, pipes, redirects, globs.
+(function (G) {
+const NOW = Date.now();
+let ino = 131072;
+const dir = (c = {}, x = {}) => ({ t: 'd', c, m: 0o755, o: 'mo', g: 'mo', ts: NOW, n: 1, i: ino++, ...x });
+const file = (d = '', x = {}) => ({ t: 'f', d, m: 0o644, o: 'mo', g: 'mo', ts: NOW, n: 1, i: ino++, ...x });
+const R = { o: 'root', g: 'root' };
+
+const MAN = {
+  whoami: ['whoami', 'print the user name you are logged in as', {}],
+  pwd: ['pwd', 'print the full name of the current folder', {}],
+  hostname: ['hostname', 'show the name of this machine', {}],
+  date: ['date [+FORMAT]', 'print the date and time', { '+%F': 'only the date, as 2027-01-31' }],
+  id: ['id [USER]', 'print user and group numbers', { '-u': 'only the user number', '-un': 'only the user name' }],
+  ls: ['ls [OPTION]... [FILE]...', 'list what is in a folder', { '-a': 'show hidden names too (they start with a dot)', '-l': 'long format: permissions, owner, size, date', '-h': 'with -l, sizes such as 1K or 2M', '-d': 'show the folder itself, not its contents', '-i': 'show the inode number', '-r': 'reverse the order', '-R': 'list subfolders too', '-S': 'sort by file size, largest first', '-t': 'sort by time, newest first', '-1': 'one name per line' }],
+  cd: ['cd [DIR]', 'change the current folder; with no DIR, go home', { '..': 'the folder above', '~': 'your home folder', '-': 'the folder you were in before' }],
+  mkdir: ['mkdir [OPTION]... DIRECTORY...', 'make folders', { '-p': 'make parent folders as needed, no error if they exist', '-v': 'print a message for each folder made', '-m': 'set the permissions, as in chmod' }],
+  touch: ['touch FILE...', 'create an empty file, or update its time', {}],
+  cp: ['cp [OPTION]... SOURCE... DEST', 'copy files and folders', { '-r': 'copy folders and everything in them', '-a': 'archive: like -r, and keep permissions and times', '-p': 'keep permissions and times', '-v': 'explain what is being done' }],
+  mv: ['mv [OPTION]... SOURCE... DEST', 'move or rename files and folders', { '-v': 'explain what is being done', '-n': 'do not overwrite an existing file' }],
+  rm: ['rm [OPTION]... FILE...', 'remove files; there is no recycle bin', { '-r': 'remove folders and their contents', '-f': 'ignore files that do not exist, never ask', '-v': 'explain what is being done' }],
+  rmdir: ['rmdir DIRECTORY...', 'remove empty folders', {}],
+  cat: ['cat [OPTION]... [FILE]...', 'print whole files', { '-n': 'number the lines' }],
+  head: ['head [OPTION]... [FILE]...', 'print the first 10 lines', { '-n NUM': 'print the first NUM lines' }],
+  tail: ['tail [OPTION]... [FILE]...', 'print the last 10 lines', { '-n NUM': 'print the last NUM lines' }],
+  less: ['less FILE', 'read a file page by page', {}],
+  wc: ['wc [OPTION]... [FILE]...', 'count lines, words and bytes', { '-l': 'only lines', '-w': 'only words', '-c': 'only bytes' }],
+  grep: ['grep [OPTION]... PATTERN [FILE]...', 'print the lines that match a pattern', { '-i': 'ignore upper and lower case', '-v': 'print the lines that do NOT match', '-c': 'print only how many lines match', '-n': 'show line numbers', '-r': 'search folders too', '-l': 'print only the names of matching files', '-E': 'extended patterns', '-w': 'match whole words' }],
+  sort: ['sort [OPTION]... [FILE]...', 'sort lines of text', { '-n': 'compare as numbers', '-r': 'reverse the order', '-u': 'drop repeated lines' }],
+  uniq: ['uniq [OPTION]... [FILE]', 'drop repeated neighbouring lines', { '-c': 'show how many times each line appeared' }],
+  echo: ['echo [OPTION]... [TEXT]...', 'print text', { '-n': 'no new line at the end' }],
+  find: ['find [PATH]... [TEST]...', 'search a folder tree', { '-name PATTERN': 'match the name; quote patterns such as "*.log"', '-type f': 'only files', '-type d': 'only folders' }],
+  chmod: ['chmod [OPTION]... MODE FILE...', 'change permissions', { 'u+x': 'let the owner (u) run (x) the file', 'g-w': 'take write (w) from the group (g)', '640': 'numbers: owner, group, others; r=4 w=2 x=1', '-R': 'folders and everything in them' }],
+  ln: ['ln [OPTION]... TARGET LINK_NAME', 'make links between files', { '-s': 'make a symbolic (soft) link instead of a hard link' }],
+  readlink: ['readlink FILE', 'print where a symbolic link points', {}],
+  tar: ['tar [OPTION]... [FILE]...', 'pack many files into one archive', { '-c': 'create an archive', '-x': 'extract an archive', '-t': 'list what is inside', '-f NAME': 'the archive file; put it last in the group: -czf NAME', '-z': 'compress with gzip (.tar.gz)', '-j': 'compress with bzip2 (.tar.bz2)', '-v': 'print the names as you go', '-C DIR': 'go to DIR first' }],
+  man: ['man COMMAND', 'read the manual page of a command', {}],
+  history: ['history', 'list the commands you have typed', {}],
+  clear: ['clear', 'clear the screen', {}],
+  file: ['file FILE...', 'say what kind of file it is', {}],
+};
+const REAL = ['vi', 'vim', 'nano', 'ssh', 'scp', 'su', 'sudo', 'dnf', 'flatpak', 'systemctl', 'journalctl', 'mount', 'reboot', 'fdisk', 'parted', 'nmcli', 'firewall-cmd', 'setenforce', 'useradd', 'passwd'];
+
+class Shell {
+  constructor(home) {
+    this.user = 'mo'; this.host = 'rhel10'; this.home = '/home/mo'; this.hist = []; this.code = 0; this.old = null;
+    this.cwd = this.home;
+    this.root = dir({
+      home: dir({ mo: dir(home || {}, { m: 0o700 }) }, R),
+      etc: dir({
+        hostname: file('rhel10\n', R),
+        'redhat-release': file('Red Hat Enterprise Linux release 10 (simulated)\n', R),
+        passwd: file('root:x:0:0:root:/root:/bin/bash\nmo:x:1000:1000:Mo:/home/mo:/bin/bash\n', R),
+        shadow: file('', { ...R, m: 0 }), hosts: file('127.0.0.1 localhost\n10.0.0.11 web01\n10.0.0.12 db01\n', R),
+        ssh: dir({ sshd_config: file('Port 22\n', { ...R, m: 0o600 }) }, R),
+      }, R),
+      var: dir({ log: dir({ messages: file('', { ...R, m: 0o600 }) }, R) }, R),
+      tmp: dir({}, { ...R, m: 0o1777 }), root: dir({}, { ...R, m: 0o550 }), usr: dir({ bin: dir({}, R) }, R), opt: dir({}, R),
+    }, R);
+  }
+  abs(p) {
+    const a = (p[0] === '/' ? p : this.cwd + '/' + p).split('/'), o = [];
+    for (const s of a) { if (!s || s === '.') continue; if (s === '..') o.pop(); else o.push(s); }
+    return '/' + o.join('/');
+  }
+  get(p, follow = true, depth = 0) {
+    const parts = this.abs(p).split('/').filter(Boolean); let n = this.root, at = '';
+    for (let k = 0; k < parts.length; k++) {
+      if (!n || n.t !== 'd') return null;
+      n = Object.hasOwn(n.c, parts[k]) ? n.c[parts[k]] : null;
+      if (n && n.t === 'l' && (follow || k < parts.length - 1)) {
+        if (depth > 8) return null;
+        n = this.get(n.to[0] === '/' ? n.to : (at || '') + '/' + n.to, true, depth + 1);
+      }
+      at += '/' + parts[k];
+    }
+    return n;
+  }
+  split(p) { const a = this.abs(p), i = a.lastIndexOf('/'); return [a.slice(0, i) || '/', a.slice(i + 1)]; }
+  can(n, bit) { const s = n.o === this.user ? 6 : n.g === this.user ? 3 : 0; return !!((n.m >> s) & bit); }
+  write(p, d, append) {
+    const n = this.get(p);
+    if (n) {
+      if (n.t === 'd') return 'Is a directory';
+      if (!this.can(n, 2)) return 'Permission denied';
+      n.d = append ? n.d + d : d; delete n.arc; n.ts = Date.now(); return '';
+    }
+    const [pp, name] = this.split(p), par = this.get(pp);
+    if (!par || /\/$/.test(p)) return 'No such file or directory';
+    if (par.t !== 'd') return 'Not a directory';
+    if (!this.can(par, 2)) return 'Permission denied';
+    par.c[name] = file(d, { ts: Date.now() }); return '';
+  }
+  clone(n, keep) {
+    if (n.t === 'l') return { ...n, i: ino++ };
+    const x = { ...n, i: ino++, n: 1, o: this.user, g: this.user, ts: keep ? n.ts : Date.now() };
+    if (n.t === 'd') { x.c = {}; for (const k in n.c) x.c[k] = this.clone(n.c[k], keep); }
+    return x;
+  }
+  prompt() {
+    const w = this.cwd === this.home ? '~' : this.cwd === '/' ? '/' : this.cwd.split('/').pop();
+    return `[${this.user}@${this.host} ${w}]$ `;
+  }
+  // ---- parsing
+  lex(s) {
+    const T = []; let w = null, i = 0;
+    const push = () => { if (w) { T.push({ w }); w = null; } };
+    while (i < s.length) {
+      const c = s[i];
+      if (/\s/.test(c)) { push(); i++; continue; }
+      if (c === '#' && !w) break;
+      const op = !((c === '2' || c === '&') && w) && /^(2>>|2>&1|2>|&>|&&|\|\||>>|>|<|\||;|&)/.exec(s.slice(i));
+      if (op) { push(); T.push({ op: op[0] }); i += op[0].length; continue; }
+      w = w || [];
+      if (c === "'" || c === '"') {
+        const e = s.indexOf(c, i + 1); if (e < 0) throw `unexpected EOF while looking for matching \`${c}'`;
+        w.push({ s: s.slice(i + 1, e), q: c }); i = e + 1;
+      } else if (c === '\\' && i + 1 < s.length) { w.push({ s: s[i + 1], q: "'" }); i += 2; }
+      else { const l = w[w.length - 1]; if (l && !l.q) l.s += c; else w.push({ s: c, q: '' }); i++; }
+    }
+    push(); return T;
+  }
+  expand(w) {
+    const V = s => s.replace(/\$(\?|\w+|\{\w+\})/g, (_, n) => { n = n.replace(/[{}]/g, ''); return n === '?' ? this.code : ({ HOME: this.home, USER: this.user, PWD: this.cwd, HOSTNAME: this.host, SHELL: '/bin/bash' })[n] ?? ''; });
+    // private marks keep quoted specials literal
+    const esc = s => s.replace(/[*?[\]{},~]/g, c => String.fromCharCode(0xE000 + c.charCodeAt(0)));
+    const un = s => s.replace(/[\uE000-\uE0FF]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xE000));
+    let s = w.map((p, i) => p.q === "'" ? esc(p.s) : p.q === '"' ? esc(V(p.s)) : V(i === 0 ? p.s.replace(/^~(?=\/|$)/, this.home) : p.s)).join('');
+    const br = t => {
+      const m = /^(.*?)\{([^{}]*)\}(.*)$/s.exec(t); if (!m) return [t];
+      let L; const r = /^(-?\d+)\.\.(-?\d+)$/.exec(m[2]);
+      if (r) { L = []; const a = +r[1], b = +r[2], d = a <= b ? 1 : -1; for (let k = a; d > 0 ? k <= b : k >= b; k += d) L.push(k); if (L.length > 500) L.length = 500; }
+      else if (m[2].includes(',')) L = m[2].split(','); else return [t];
+      return L.flatMap(x => br(m[1] + x + m[3]));
+    };
+    return br(s).flatMap(t => {
+      if (!/[*?]|\[.+\]/.test(t)) return [un(t)];
+      const parts = t.split('/'); let acc = [t[0] === '/' ? '/' : ''];
+      for (const p of parts) {
+        if (!p) continue;
+        acc = acc.flatMap(b => {
+          if (!/[*?[]/.test(p)) return this.get(b + un(p), false) ? [b + un(p) + '/'] : [];
+          const n = this.get(b || '.'); if (!n || n.t !== 'd') return [];
+          const re = Shell.glob(p);
+          return Object.keys(n.c).filter(k => re.test(k) && (k[0] !== '.' || p[0] === '.')).sort((x, y) => x.localeCompare(y)).map(k => b + k + '/');
+        });
+      }
+      return acc.length ? acc.map(x => x.slice(0, -1)) : [un(t)];
+    });
+  }
+  static glob(p) { return new RegExp('^' + p.replace(/[\uE000-\uE0FF]/g, c => '\\' + String.fromCharCode(c.charCodeAt(0) - 0xE000)).replace(/[.+^$()|]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.').replace(/\[!/g, '[^') + '$'); }
+  // returns {out:[{s,e}], code, clear, cmds, text}
+  run(line, inScript) {
+    const res = { line, out: [], code: 0, clear: false, cmds: [], text: '', args: [] };
+    if (!inScript && line.trim()) this.hist.push(line);
+    let T; try { T = this.lex(line); } catch (m) { res.out.push({ s: 'bash: ' + m, e: 1 }); res.code = this.code = 2; return res; }
+    const list = []; let cur = { sep: ';', pipe: [[]] };
+    for (const t of T) {
+      if (t.op === '&&' || t.op === '||' || t.op === ';' || t.op === '&') { list.push(cur); cur = { sep: t.op, pipe: [[]] }; }
+      else if (t.op === '|') cur.pipe.push([]); else cur.pipe[cur.pipe.length - 1].push(t);
+    }
+    list.push(cur);
+    const bad = list.findIndex((l, i) => l.pipe.some(p => !p.length) && !(l.pipe.length === 1 && i === list.length - 1 && !/&&|\|\|/.test(l.sep)));
+    if (bad >= 0) { res.out.push({ s: 'bash: syntax error near unexpected token', e: 1 }); res.code = this.code = 2; return res; }
+    for (const l of list) {
+      if (!l.pipe[0].length) continue;
+      if (l.sep === '&&' && this.code) continue; if (l.sep === '||' && !this.code) continue;
+      let input = null;
+      for (let i = 0; i < l.pipe.length; i++) input = this.one(l.pipe[i], input, i === l.pipe.length - 1, res);
+    }
+    res.code = this.code; res.text = res.out.filter(o => !o.e).map(o => o.s).join('\n'); return res;
+  }
+  one(toks, input, last, res) {
+    const argv = [], red = {}; let both = false;
+    for (let i = 0; i < toks.length; i++) {
+      const t = toks[i];
+      if (t.w) { argv.push(...this.expand(t.w)); continue; }
+      if (t.op === '2>&1') { both = true; continue; }
+      const nx = toks[++i]; if (!nx || !nx.w) { res.out.push({ s: "bash: syntax error near unexpected token `newline'", e: 1 }); this.code = 2; return ''; }
+      red[t.op] = this.expand(nx.w)[0];
+    }
+    let out = '', err = '';
+    const E = s => { err += s + '\n'; }, O = s => { out += s; };
+    const fail = (p, m) => { res.out.push({ s: `bash: ${p}: ${m}`, e: 1 }); this.code = 1; return ''; };
+    if (red['<'] !== undefined) { const n = this.get(red['<']); if (!n) return fail(red['<'], 'No such file or directory'); input = n.d || ''; }
+    const op = red['>>'] !== undefined ? '>>' : red['>'] !== undefined ? '>' : red['&>'] !== undefined ? '&>' : '';
+    if (op) { const m = this.write(red[op], '', op === '>>'); if (m) return fail(red[op], m); }
+    const eop = red['2>>'] !== undefined ? '2>>' : red['2>'] !== undefined ? '2>' : '';
+    if (eop && red[eop] !== '/dev/null') { const m = this.write(red[eop], '', eop === '2>>'); if (m) return fail(red[eop], m); }
+    if (argv.length) {
+      const [c, ...a] = argv; res.cmds.push(c); res.args.push(argv);
+      if (c.includes('/')) {
+        const n = this.get(c);
+        if (!n) { E(`bash: ${c}: No such file or directory`); this.code = 127; }
+        else if (n.t === 'd') { E(`bash: ${c}: Is a directory`); this.code = 126; }
+        else if (!this.can(n, 1)) { E(`bash: ${c}: Permission denied`); this.code = 126; }
+        else { this.depth = (this.depth || 0) + 1; if (this.depth < 6) for (const ln of n.d.split('\n')) { if (!ln.trim() || ln[0] === '#') continue; const r = this.run(ln, true); r.out.forEach(o => o.e ? E(o.s) : O(o.s + '\n')); } this.depth--; res.ran = c; }
+      } else if (a.includes('--help') && MAN[c]) { O(Shell.man(c, true)); this.code = 0; }
+      else if (Object.hasOwn(CMD, c)) { this.code = CMD[c].call(this, a, { in: input, O, E, tty: last && !op, res }) || 0; }
+      else if (REAL.includes(c)) { E(`${c}: not part of this simulator. Practise it on a real virtual machine.`); this.code = 1; }
+      else { E(`bash: ${c}: command not found`); this.code = 127; }
+    }
+    if (both) { out += err; err = ''; }
+    if (op) { const d = op === '&>' ? out + err : out; if (op === '&>') err = ''; if (red[op] !== '/dev/null') this.write(red[op], d, true); out = ''; }
+    if (eop) { if (red[eop] !== '/dev/null') this.write(red[eop], err, true); err = ''; }
+    if (err) err.replace(/\n$/, '').split('\n').forEach(s => res.out.push({ s, e: 1 }));
+    if (last && out) out.replace(/\n$/, '').split('\n').forEach(s => res.out.push({ s }));
+    return out;
+  }
+  static man(c, help) {
+    const [syn, d, o] = MAN[c], k = Object.keys(o);
+    const opts = k.length ? '\n' + k.map(x => '  ' + x.padEnd(14) + o[x]).join('\n') + '\n' : '';
+    return help ? `Usage: ${syn}\n${d[0].toUpperCase() + d.slice(1)}.\n${opts}` : `NAME\n  ${c} - ${d}\n\nSYNOPSIS\n  ${syn}\n${opts ? '\nOPTIONS' + opts : ''}\n(the real man opens a pager: q closes it, / searches)\n`;
+  }
+  complete(line) {
+    const m = /(\S*)$/.exec(line), w = m[1], head = line.slice(0, line.length - w.length);
+    let L, base = '';
+    if (!head.trim() || /[|;&]\s*$/.test(head)) { if (!w.includes('/')) L = [...Object.keys(CMD)].filter(c => c.startsWith(w)).map(c => c + ' '); }
+    if (!L) {
+      const i = w.lastIndexOf('/') + 1, p = w.slice(0, i), n = this.get((p || '.').replace(/^~/, this.home)), f = w.slice(i); base = p;
+      L = n && n.t === 'd' ? Object.keys(n.c).filter(k => k.startsWith(f) && (f[0] === '.' || k[0] !== '.')).map(k => k + ((this.get(p.replace(/^~/, this.home) + k) || {}).t === 'd' ? '/' : ' ')) : [];
+    }
+    L.sort(); if (!L.length) return { line, list: [] };
+    let pre = L[0]; for (const x of L) while (!x.startsWith(pre)) pre = pre.slice(0, -1);
+    return { line: head + base + (L.length === 1 ? L[0] : pre), list: L.length > 1 ? L.map(x => x.trim()) : [] };
+  }
+}
+// ---- helpers for commands
+const opts = (a, known, withVal = '') => {
+  const o = {}, r = []; let end = false;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    if (end || x[0] !== '-' || x === '-') { r.push(x); continue; }
+    if (x === '--') { end = true; continue; }
+    if (x.startsWith('--')) { const L = { '--all': 'a', '--recursive': 'r', '--parents': 'p', '--verbose': 'v', '--force': 'f', '--symbolic': 's', '--ignore-case': 'i', '--invert-match': 'v', '--count': 'c', '--lines': 'l', '--reverse': 'r', '--archive': 'a' }[x]; if (!L || !known.includes(L)) return { bad: x, long: 1 }; o[L] = 1; continue; }
+    for (let j = 1; j < x.length; j++) {
+      const c = x[j];
+      if (withVal.includes(c)) { o[c] = x.slice(j + 1) || a[++i]; break; }
+      if (!known.includes(c)) return { bad: c };
+      o[c] = 1;
+    }
+  }
+  return { o, r };
+};
+const badOpt = (c, p, x) => { x.E(p.long ? `${c}: unrecognized option '${p.bad}'` : `${c}: invalid option -- '${p.bad}'`); x.E(`Try '${c} --help' for more information.`); return 2; };
+const rwx = n => { const t = n.t === 'd' ? 'd' : n.t === 'l' ? 'l' : '-', m = n.t === 'l' ? 0o777 : n.m; let s = ''; for (let i = 8; i >= 0; i--) s += (m >> i) & 1 ? 'rwx'[(8 - i) % 3] : '-'; if (n.m & 0o1000) s = s.slice(0, 8) + 't'; return t + s + '.'; };
+const size = n => n.t === 'd' ? 4096 : n.t === 'l' ? n.to.length : new TextEncoder().encode(n.d).length;
+const human = b => b < 1024 ? '' + b : (b / 1024).toFixed(b < 10240 ? 1 : 0) + 'K';
+const when = ts => { const d = new Date(ts); return `${d.toLocaleString('en-US', { month: 'short' })} ${String(d.getDate()).padStart(2)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const lines = s => s === '' ? [] : s.replace(/\n$/, '').split('\n');
+function readAll(sh, c, files, x) {
+  if (!files.length) return x.in === null ? (x.E(`${c}: no file given (press Ctrl+C on a real terminal)`), { L: [], code: 1 }) : { L: [{ f: '', d: x.in }], code: 0 };
+  const L = []; let code = 0;
+  for (const f of files) {
+    const n = sh.get(f); let m = '';
+    if (!n) m = 'No such file or directory'; else if (n.t === 'd') m = 'Is a directory'; else if (!sh.can(n, 4)) m = 'Permission denied';
+    if (m) { x.E(c === 'head' || c === 'tail' ? (m === 'Is a directory' ? `${c}: error reading '${f}': ${m}` : `${c}: cannot open '${f}' for reading: ${m}`) : `${c}: ${f}: ${m}`); code = 1; } else L.push({ f, d: n.d });
+  }
+  return { L, code };
+}
+const CMD = {
+  whoami(a, x) { x.O('mo\n'); }, pwd(a, x) { x.O(this.cwd + '\n'); }, hostname(a, x) { x.O(this.host + '\n'); },
+  true() { }, false() { return 1; }, clear(a, x) { x.res.clear = true; },
+  date(a, x) { const d = new Date(), p = n => String(n).padStart(2, '0'); x.O((a[0] === '+%F' ? `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` : d.toString().replace(/ GMT.*/, '')) + '\n'); },
+  id(a, x) { x.O(a[0] === '-u' ? '1000\n' : a[0] === '-un' ? 'mo\n' : 'uid=1000(mo) gid=1000(mo) groups=1000(mo)\n'); },
+  history(a, x) { this.hist.forEach((h, i) => x.O(String(i + 1).padStart(5) + '  ' + h + '\n')); },
+  echo(a, x) { let n = false; while (a[0] === '-n' || a[0] === '-e') { if (a[0] === '-n') n = true; a = a.slice(1); } x.O(a.join(' ') + (n ? '' : '\n')); },
+  man(a, x) { if (!a.length) { x.E('What manual page do you want?'); return 1; } const c = a[a.length - 1]; if (!MAN[c]) { x.E(`No manual entry for ${c}`); return 16; } x.O(Shell.man(c)); },
+  cd(a, x) {
+    if (a.length > 1) { x.E('bash: cd: too many arguments'); return 1; }
+    let p = a[0] ?? this.home; if (p === '-') { if (!this.old) { x.E('bash: cd: OLDPWD not set'); return 1; } p = this.old; x.O(p + '\n'); }
+    const n = this.get(p);
+    if (!n) { x.E(`bash: cd: ${p}: No such file or directory`); return 1; }
+    if (n.t !== 'd') { x.E(`bash: cd: ${p}: Not a directory`); return 1; }
+    if (!this.can(n, 1)) { x.E(`bash: cd: ${p}: Permission denied`); return 1; }
+    this.old = this.cwd; this.cwd = this.abs(p);
+  },
+  ls(a, x) {
+    const p = opts(a, 'alhdirRSt1AF'); if (p.bad) return badOpt('ls', p, x); const o = p.o; let code = 0;
+    const show = (L) => {
+      if (o.S) L.sort((A, B) => size(B[1]) - size(A[1]) || A[0].localeCompare(B[0])); else if (o.t) L.sort((A, B) => B[1].ts - A[1].ts);
+      else L.sort((A, B) => A[0].replace(/^\.+/, '').localeCompare(B[0].replace(/^\.+/, '')) || A[0].localeCompare(B[0]));
+      if (o.r) L.reverse();
+      const pre = n => o.i ? n.i + ' ' : '';
+      if (o.l) {
+        const sz = n => o.h ? human(size(n)) : '' + size(n), w = Math.max(1, ...L.map(e => sz(e[1]).length)), uw = Math.max(1, ...L.map(e => e[1].o.length));
+        L.forEach(([k, n]) => x.O(`${pre(n)}${rwx(n)} ${n.t === 'd' ? 2 + Object.values(n.c).filter(q => q.t === 'd').length : n.n} ${n.o.padEnd(uw)} ${n.g.padEnd(uw)} ${sz(n).padStart(w)} ${when(n.ts)} ${k}${n.t === 'l' ? ' -> ' + n.to : ''}\n`));
+      } else if (L.length) x.O(L.map(([k, n]) => pre(n) + k).join(x.tty && !o[1] ? '  ' : '\n') + '\n');
+    };
+    const T = p.r.length ? p.r : ['.'], F = [], D = [];
+    for (const f of T) {
+      const n = this.get(f, !(o.l || o.d)); if (!n) { x.E(`ls: cannot access '${f}': No such file or directory`); code = 2; continue; }
+      (n.t === 'd' && !o.d ? D : F).push([f, n]);
+    }
+    if (F.length) show(F);
+    const folder = (f, n, title) => {
+      if (!this.can(n, 4)) { x.E(`ls: cannot open directory '${f}': Permission denied`); code = 2; return; }
+      if (title) x.O(`${f}:\n`);
+      let L = Object.entries(n.c); if (!o.a && !o.A) L = L.filter(e => e[0][0] !== '.');
+      if (o.l) x.O('total ' + L.reduce((s, e) => s + (e[1].t === 'l' ? 0 : Math.ceil(size(e[1]) / 4096) * 4), 0) + '\n');
+      if (o.a) L.push(['.', n], ['..', this.get(f + '/..') || n]);
+      show(L);
+      if (o.R) L.filter(e => e[1].t === 'd' && !/^\.\.?$/.test(e[0])).forEach(e => { x.O('\n'); folder(f + '/' + e[0], e[1], true); });
+    };
+    D.forEach(([f, n], i) => { if (i || F.length) x.O('\n'); folder(f, n, T.length > 1 || o.R); });
+    return code;
+  },
+  mkdir(a, x) {
+    const p = opts(a, 'pv', 'm'); if (p.bad) return badOpt('mkdir', p, x); if (!p.r.length) { x.E('mkdir: missing operand'); return 1; } let code = 0;
+    for (const f of p.r) {
+      const mk = (g, last) => {
+        const [pp, name] = this.split(g), par = this.get(pp), n = this.get(g);
+        if (n) { if (last && !p.o.p || n.t !== 'd') { x.E(`mkdir: cannot create directory ‘${g}’: File exists`); return false; } return true; }
+        if (!par) { x.E(`mkdir: cannot create directory ‘${g}’: No such file or directory`); return false; }
+        if (par.t !== 'd') { x.E(`mkdir: cannot create directory ‘${g}’: Not a directory`); return false; }
+        if (!this.can(par, 2)) { x.E(`mkdir: cannot create directory ‘${g}’: Permission denied`); return false; }
+        par.c[name] = dir({}, { ts: Date.now(), m: p.o.m && last ? parseInt(p.o.m, 8) : 0o755 }); if (p.o.v) x.O(`mkdir: created directory '${g}'\n`); return true;
+      };
+      const g = f.replace(/\/+$/, '') || '/';
+      if (p.o.p) { const s = g.split('/'); let ok = true; for (let i = 1; i <= s.length && ok; i++) { const q = s.slice(0, i).join('/'); if (q && q !== '.' && q !== '..') ok = mk(q, i === s.length); } if (!ok) code = 1; } else if (!mk(g, true)) code = 1;
+    }
+    return code;
+  },
+  touch(a, x) { const p = opts(a, 'acm'); if (p.bad) return badOpt('touch', p, x); if (!p.r.length) { x.E('touch: missing file operand'); return 1; } let code = 0; for (const f of p.r) { const n = this.get(f); if (n && this.can(n, 2)) { n.ts = Date.now(); continue; } const m = n ? 'Permission denied' : this.write(f, ''); if (m) { x.E(`touch: cannot touch '${f}': ${m}`); code = 1; } } return code; },
+  cp(a, x) { return move.call(this, 'cp', a, x); }, mv(a, x) { return move.call(this, 'mv', a, x); },
+  rm(a, x) {
+    const p = opts(a.map(s => s === '-R' ? '-r' : s), 'rRfvi'); if (p.bad) return badOpt('rm', p, x); if (!p.r.length) { if (p.o.f) return 0; x.E('rm: missing operand'); return 1; } let code = 0;
+    for (const f of p.r) {
+      const n = this.get(f, false), [pp, name] = this.split(f), par = this.get(pp);
+      if (/(^|\/)\.\.?\/?$/.test(f)) { x.E(`rm: refusing to remove '.' or '..' directory: skipping '${f}'`); code = 1; continue; }
+      if (this.abs(f) === '/') { x.E("rm: it is dangerous to operate recursively on '/'"); x.E('rm: use --no-preserve-root to override this failsafe'); code = 1; continue; }
+      if (!n) { if (!p.o.f) { x.E(`rm: cannot remove '${f}': No such file or directory`); code = 1; } continue; }
+      if (n.t === 'd' && !p.o.r && !p.o.R) { x.E(`rm: cannot remove '${f}': Is a directory`); code = 1; continue; }
+      if (!this.can(par, 2)) { x.E(`rm: cannot remove '${f}': Permission denied`); code = 1; continue; }
+      if (n.t === 'f') n.n--; delete par.c[name]; if (p.o.v) x.O(`removed ${n.t === 'd' ? 'directory ' : ''}'${f}'\n`);
+      if (!this.get(this.cwd)) this.cwd = this.home;
+    }
+    return code;
+  },
+  rmdir(a, x) { let code = 0; if (!a.length) { x.E('rmdir: missing operand'); return 1; } for (const f of a) { const n = this.get(f), [pp, name] = this.split(f); const m = !n ? 'No such file or directory' : n.t !== 'd' ? 'Not a directory' : Object.keys(n.c).length ? 'Directory not empty' : !this.can(this.get(pp), 2) ? 'Permission denied' : ''; if (m) { x.E(`rmdir: failed to remove '${f}': ${m}`); code = 1; } else delete this.get(pp).c[name]; } return code; },
+  cat(a, x) { const p = opts(a, 'nA'); if (p.bad) return badOpt('cat', p, x); const r = readAll(this, 'cat', p.r, x); let k = 0; r.L.forEach(({ d }) => x.O(p.o.n ? lines(d).map(l => String(++k).padStart(6) + '  ' + l + '\n').join('') : d)); return r.code; },
+  less(a, x) { return CMD.cat.call(this, a, x); }, more(a, x) { return CMD.cat.call(this, a, x); },
+  head(a, x) { return ends.call(this, 'head', a, x); }, tail(a, x) { return ends.call(this, 'tail', a, x); },
+  wc(a, x) {
+    const p = opts(a, 'lwc'); if (p.bad) return badOpt('wc', p, x); const r = readAll(this, 'wc', p.r, x), all = !p.o.l && !p.o.w && !p.o.c, tot = [0, 0, 0];
+    const pr = (v, f) => { const c = v.filter((_, i) => all || p.o['lwc'[i]]); x.O(c.map(q => c.length > 1 ? String(q).padStart(4) : q).join(' ') + (f ? ' ' + f : '') + '\n'); };
+    r.L.forEach(({ f, d }) => { const v = [(d.match(/\n/g) || []).length, d.split(/\s+/).filter(Boolean).length, new TextEncoder().encode(d).length]; v.forEach((q, i) => tot[i] += q); pr(v, f); });
+    if (r.L.length > 1) pr(tot, 'total'); return r.code;
+  },
+  grep(a, x) {
+    const p = opts(a, 'ivcnrRlEwoqh', 'e'); if (p.bad) return badOpt('grep', p, x); const o = p.o; let pat = o.e ?? p.r.shift();
+    if (pat === undefined) { x.E('Usage: grep [OPTION]... PATTERNS [FILE]...'); return 2; }
+    if (!o.E) pat = pat.replace(/\\([+?{}()|])|([+?{}()|])/g, (_, e, c) => e ? e : '\\' + c);
+    pat = pat.replace(/\[\[:digit:\]\]/g, '[0-9]').replace(/\[\[:space:\]\]/g, '\\s');
+    let re; try { re = new RegExp(o.w ? `\\b(?:${pat})\\b` : pat, o.i ? 'i' : ''); } catch { x.E('grep: invalid pattern'); return 2; }
+    let F = p.r; if (o.r || o.R) { const G = []; const go = (f, n) => n.t === 'd' ? Object.keys(n.c).sort().forEach(k => go(f + '/' + k, n.c[k])) : n.t === 'f' && G.push(f); (F.length ? F : ['.']).forEach(f => { const n = this.get(f); n ? go(f.replace(/\/$/, ''), n) : G.push(f); }); F = G; if (!F.length) return 1; }
+    else { const ds = F.filter(f => (this.get(f) || {}).t === 'd'); ds.forEach(f => x.E(`grep: ${f}: Is a directory`)); F = F.filter(f => !ds.includes(f)); if (ds.length && !F.length) return 2; }
+    const r = readAll(this, 'grep', F, x), nm = (F.length > 1 || o.r || o.R) && !o.h; let hit = false;
+    r.L.forEach(({ f, d }) => {
+      const M = lines(d).map((l, i) => [l, i + 1]).filter(([l]) => re.test(l) !== !!o.v); if (M.length) hit = true; if (o.q) return;
+      if (o.l) { if (M.length) x.O(f + '\n'); } else if (o.c) x.O((nm ? f + ':' : '') + M.length + '\n'); else M.forEach(([l, i]) => (o.o ? l.match(new RegExp(re, o.i ? 'gi' : 'g')) || [] : [l]).forEach(q => x.O((nm ? f + ':' : '') + (o.n ? i + ':' : '') + q + '\n')));
+    });
+    return r.code ? 2 : hit ? 0 : 1;
+  },
+  sort(a, x) { const p = opts(a, 'nru'); if (p.bad) return badOpt('sort', p, x); const r = readAll(this, 'sort', p.r, x); let L = r.L.flatMap(q => lines(q.d)); L.sort(p.o.n ? (A, B) => (parseFloat(A) || 0) - (parseFloat(B) || 0) || A.localeCompare(B) : (A, B) => A.localeCompare(B)); if (p.o.r) L.reverse(); if (p.o.u) L = [...new Set(L)]; if (L.length) x.O(L.join('\n') + '\n'); return r.code; },
+  uniq(a, x) { const p = opts(a, 'c'); if (p.bad) return badOpt('uniq', p, x); const r = readAll(this, 'uniq', p.r, x), G = []; r.L.flatMap(q => lines(q.d)).forEach(l => { const z = G[G.length - 1]; z && z[0] === l ? z[1]++ : G.push([l, 1]); }); G.forEach(([l, n]) => x.O((p.o.c ? String(n).padStart(7) + ' ' : '') + l + '\n')); return r.code; },
+  find(a, x) {
+    const P = []; while (a.length && a[0][0] !== '-') P.push(a.shift()); let name, type;
+    for (let i = 0; i < a.length; i += 2) { if (a[i] === '-name' || a[i] === '-iname') name = new RegExp(Shell.glob(a[i + 1] || ''), a[i] === '-iname' ? 'i' : ''); else if (a[i] === '-type') type = a[i + 1]; else { x.E(`find: unknown predicate \`${a[i]}'`); return 1; } if (a[i + 1] === undefined) { x.E(`find: missing argument to \`${a[i]}'`); return 1; } }
+    let code = 0; const go = (f, n) => { const b = f.split('/').pop() || f; if ((!name || name.test(b)) && (!type || n.t === type)) x.O(f + '\n'); if (n.t === 'd') { if (!this.can(n, 4)) { x.E(`find: ‘${f}’: Permission denied`); code = 1; return; } Object.keys(n.c).forEach(k => go((f === '/' ? '' : f) + '/' + k, n.c[k])); } };
+    (P.length ? P : ['.']).forEach(f => { const n = this.get(f); if (!n) { x.E(`find: ‘${f}’: No such file or directory`); code = 1; } else go(f.length > 1 ? f.replace(/\/$/, '') : f, n); }); return code;
+  },
+  chmod(a, x) {
+    let rec = false; if (a[0] === '-R') { rec = true; a = a.slice(1); } const [m, ...F] = a; if (!m) { x.E('chmod: missing operand'); return 1; } if (!F.length) { x.E(`chmod: missing operand after ‘${m}’`); return 1; }
+    const num = /^[0-7]{1,4}$/.test(m); if (!num && !/^([ugoa]*[-+=][rwxX]*)(,[ugoa]*[-+=][rwxX]*)*$/.test(m)) { x.E(`chmod: invalid mode: ‘${m}’`); return 1; } let code = 0;
+    const ap = n => {
+      if (num) n.m = parseInt(m, 8); else for (const q of m.split(',')) { const [, w, op, b] = /^([ugoa]*)([-+=])(.*)$/.exec(q); let v = 0; for (const c of b) v |= { r: 4, w: 2, x: 1, X: n.t === 'd' ? 1 : 0 }[c]; for (const c of (w || 'a').replace('a', 'ugo')) { const s = { u: 6, g: 3, o: 0 }[c]; n.m = op === '+' ? n.m | v << s : op === '-' ? n.m & ~(v << s) : n.m & ~(7 << s) | v << s; } }
+      if (rec && n.t === 'd') Object.values(n.c).forEach(ap);
+    };
+    for (const f of F) { const n = this.get(f); if (!n) { x.E(`chmod: cannot access '${f}': No such file or directory`); code = 1; } else if (n.o !== this.user) { x.E(`chmod: changing permissions of '${f}': Operation not permitted`); code = 1; } else ap(n); } return code;
+  },
+  ln(a, x) {
+    const p = opts(a, 'sfv'); if (p.bad) return badOpt('ln', p, x); let [t, l] = p.r; if (!t) { x.E('ln: missing file operand'); return 1; } l = l || t.split('/').pop(); const dn = this.get(l); if (dn && dn.t === 'd') l = l.replace(/\/$/, '') + '/' + t.split('/').pop();
+    const [pp, name] = this.split(l), par = this.get(pp), kind = p.o.s ? 'symbolic link' : 'hard link'; if (!par || par.t !== 'd') { x.E(`ln: failed to create ${kind} '${l}': No such file or directory`); return 1; } if (!this.can(par, 2)) { x.E(`ln: failed to create ${kind} '${l}': Permission denied`); return 1; }
+    if (par.c[name]) { if (!p.o.f) { x.E(`ln: failed to create ${kind} '${l}': File exists`); return 1; } if (par.c[name].t === 'f') par.c[name].n--; delete par.c[name]; }
+    if (p.o.s) { par.c[name] = { t: 'l', to: t, m: 0o777, o: this.user, g: this.user, ts: Date.now(), n: 1, i: ino++ }; return 0; }
+    const n = this.get(t); if (!n) { x.E(`ln: failed to access '${t}': No such file or directory`); return 1; } if (n.t === 'd') { x.E(`ln: ${t}: hard link not allowed for directory`); return 1; } n.n++; par.c[name] = n;
+  },
+  readlink(a, x) { const n = this.get(a[a.length - 1] || '', false); if (!n || n.t !== 'l') return 1; x.O((a[0] === '-f' ? this.abs(this.split(a[1])[0] + '/' + n.to) : n.to) + '\n'); },
+  file(a, x) { a.forEach(f => { const n = this.get(f, false); x.O(`${f}: ${!n ? `cannot open \`${f}' (No such file or directory)` : n.t === 'd' ? 'directory' : n.t === 'l' ? 'symbolic link to ' + n.to : n.arc ? (n.arc.z ? n.arc.z + ' compressed data' : 'POSIX tar archive (GNU)') : !n.d ? 'empty' : n.d.startsWith('#!') ? 'Bourne-Again shell script, ASCII text executable' : 'ASCII text'}\n`); }); },
+  tar(a, x) {
+    if (a[0] && a[0][0] !== '-') a = ['-' + a[0], ...a.slice(1)];
+    const p = opts(a, 'cxtvzj', 'fC'); if (p.bad) return badOpt('tar', p, x); const o = p.o, E = s => x.E('tar: ' + s), n3 = (o.c ? 1 : 0) + (o.x ? 1 : 0) + (o.t ? 1 : 0);
+    if (n3 !== 1) { E(n3 ? "You may not specify more than one '-Acdtrux' option" : "You must specify one of the '-Acdtrux' options"); return 2; } if (!o.f) { E('Refusing to use a terminal for archive: name it with -f'); return 2; }
+    const show = (L) => L.forEach(e => x.O(e + '\n')), names = (b, n, L) => { L.push(n.t === 'd' ? b + '/' : b); if (n.t === 'd') Object.keys(n.c).forEach(k => names(b + '/' + k, n.c[k], L)); return L; };
+    const base = o.C ? this.abs(o.C) : this.cwd; if (o.C && (this.get(o.C) || {}).t !== 'd') { E(`${o.C}: Cannot open: No such file or directory`); return 2; }
+    if (o.c) {
+      if (!p.r.length) { E('Cowardly refusing to create an empty archive'); return 2; } const I = [], L = []; let code = 0, w = false;
+      for (const f0 of p.r) { const f = f0.replace(/\/+$/, ''), n = this.get(f[0] === '/' ? f : base + '/' + f, false); if (!n) { E(`${f0}: Cannot stat: No such file or directory`); code = 2; continue; } if (f[0] === '/' && !w) { E("Removing leading `/' from member names"); w = true; } const b = f.replace(/^\/+/, ''); I.push([b, this.clone(n, true)]); names(b, n, L); }
+      const m = this.write(o.f, 'x'.repeat(120 + L.length * 90)); if (m) { E(`${o.f}: Cannot open: ${m}`); return 2; } this.get(o.f).arc = { I, L, z: o.z ? 'gzip' : o.j ? 'bzip2' : '' }; if (o.v) show(L); if (code) E('Exiting with failure status due to previous errors'); return code;
+    }
+    const n = this.get(o.f); if (!n) { E(`${o.f}: Cannot open: No such file or directory`); return 2; } if (!n.arc) { E('This does not look like a tar archive'); return 2; }
+    if (o.z && n.arc.z !== 'gzip' || o.j && n.arc.z !== 'bzip2') { x.E(o.z ? 'gzip: stdin: not in gzip format' : 'bzip2: (stdin) is not a bzip2 file.'); return 2; }
+    if (o.t) { show(n.arc.L); return 0; }
+    if (!this.can(this.get(base), 2)) { E('Cannot open: Permission denied'); return 2; }
+    const merge = (par, k, q) => { if (q.t === 'd' && par.c[k]?.t === 'd') Object.keys(q.c).forEach(z => merge(par.c[k], z, q.c[z])); else par.c[k] = this.clone(q, true); };
+    n.arc.I.forEach(([b, q]) => { const s = b.split('/'), k = s.pop(); let par = this.get(base); s.forEach(d => { if (d === '.' || !d) return; par = par.c[d] = par.c[d] || dir(); }); if (k === '.') Object.keys(q.c).forEach(z => merge(par, z, q.c[z])); else merge(par, k, q); }); if (o.v) show(n.arc.L);
+  },
+};
+function ends(c, a, x) {
+  const m = a.findIndex(s => /^-\d+$/.test(s)); if (m >= 0) a = [...a.slice(0, m), '-n', a[m].slice(1), ...a.slice(m + 1)];
+  const p = opts(a, 'qf', 'n'); if (p.bad) return badOpt(c, p, x); const s = String(p.o.n ?? 10), k = parseInt(s, 10); if (isNaN(k)) { x.E(`${c}: invalid number of lines: ‘${s}’`); return 1; }
+  const r = readAll(this, c, p.r, x); r.L.forEach(({ f, d }, i) => { if (r.L.length > 1) x.O(`${i ? '\n' : ''}==> ${f} <==\n`); const L = lines(d); const q = c === 'head' ? L.slice(0, k < 0 ? k : k) : s[0] === '+' ? L.slice(k - 1) : k ? L.slice(-Math.abs(k)) : []; if (q.length) x.O(q.join('\n') + '\n'); }); return r.code;
+}
+function move(c, a, x) {
+  const p = opts(a, c === 'cp' ? 'rRapvfi' : 'vnfi'); if (p.bad) return badOpt(c, p, x); const o = p.o, F = p.r;
+  if (!F.length) { x.E(`${c}: missing file operand`); return 1; } if (F.length < 2) { x.E(`${c}: missing destination file operand after '${F[0]}'`); return 1; }
+  const D = F.pop(), dn = this.get(D), into = dn && dn.t === 'd'; if (!into && (F.length > 1)) { x.E(`${c}: target '${D}': ${dn ? 'Not a directory' : 'No such file or directory'}`); return 1; } let code = 0; const bad = s => { x.E(`${c}: ${s}`); code = 1; };
+  for (const f of F) {
+    const n = this.get(f, c === 'cp' && !o.a), src = this.abs(f); if (!n) { bad(`cannot stat '${f}': No such file or directory`); continue; }
+    if (c === 'cp' && n.t === 'd' && !o.r && !o.R && !o.a) { bad(`-r not specified; omitting directory '${f}'`); continue; }
+    if (c === 'cp' && n.t === 'f' && !this.can(n, 4)) { bad(`cannot open '${f}' for reading: Permission denied`); continue; }
+    const to = into ? D.replace(/\/+$/, '') + '/' + src.split('/').pop() : D, dst = this.abs(to), [pp, name] = this.split(to), par = this.get(pp), ex = this.get(to, false);
+    if (!par || par.t !== 'd' || (/\/$/.test(D) && !into && n.t !== 'd')) { bad(`cannot ${c === 'cp' ? 'create regular file' : 'move \'' + f + '\' to'} '${to}': No such file or directory`); continue; }
+    if (src === dst) { bad(`'${f}' and '${to}' are the same file`); continue; }
+    if (n.t === 'd' && (dst + '/').startsWith(src + '/')) { bad(c === 'cp' ? `cannot copy a directory, '${f}', into itself, '${to}'` : `cannot move '${f}' to a subdirectory of itself, '${to}'`); continue; }
+    if (!this.can(par, 2) || c === 'mv' && !this.can(this.get(this.split(f)[0]), 2)) { bad(`cannot ${c === 'cp' ? 'create regular file' : 'move \'' + f + '\' to'} '${to}': Permission denied`); continue; }
+    if (ex && ex.t === 'd' && n.t !== 'd') { bad(`cannot overwrite directory '${to}' with non-directory`); continue; } if (ex && ex.t !== 'd' && n.t === 'd') { bad(`cannot overwrite non-directory '${to}' with directory '${f}'`); continue; }
+    if (o.n && ex) continue;
+    if (c === 'mv') { const [sp, sn] = this.split(f); delete this.get(sp).c[sn]; par.c[name] = n; if (this.cwd === src || this.cwd.startsWith(src + '/')) this.cwd = dst + this.cwd.slice(src.length); if (o.v) x.O(`renamed '${f}' -> '${to}'\n`); }
+    else {
+      const put = (P, k, q) => { const e = P.c[k]; if (q.t === 'd' && e && e.t === 'd') Object.keys(q.c).forEach(z => put(e, z, q.c[z])); else if (q.t === 'f' && e && e.t === 'f') { e.d = q.d; e.arc = q.arc; e.ts = Date.now(); if (o.a || o.p) e.m = q.m; } else P.c[k] = this.clone(q, o.a || o.p); }; put(par, name, n); if (o.v) x.O(`'${f}' -> '${to}'\n`);
+    }
+  }
+  return code;
+}
+G.Shell = Shell; G.dir = dir; G.file = file; G.MANPAGES = MAN;
+})(typeof window === 'undefined' ? globalThis : window);
+
+</script>
+<script>
+// Lessons. Text is [English, Romanian]. ok(s, l) looks at the result: s = shell state, l = last command's result.
+(function (G) {
+const { dir, file } = G;
+const J = (...p) => '/home/mo/' + p.join('/');
+const has = (s, p) => !!s.get(J(p), false), isD = (s, p) => s.get(J(p))?.t === 'd', txt = (s, p) => s.get(J(p))?.d;
+const used = (l, c) => l.cmds.includes(c) && l.code === 0;
+const clean = l => l.text.trim();
+const opt = (l, c, re) => l.args.some(a => a[0] === c && a.slice(1).some(x => re.test(x)));
+const nums = l => clean(l).split(/\s+/)[0];
+const pick = (r, a) => a[Math.floor(r() * a.length)];
+const shuffle = (r, a) => a.map(x => [r(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]);
+const LOG = (r) => { // a small believable log
+  const L = [], ip = () => '10.0.0.' + (11 + Math.floor(r() * 6)); const n = 40 + Math.floor(r() * 20);
+  for (let i = 0; i < n; i++) { const t = `03:${String(Math.floor(i * 59 / n)).padStart(2, '0')}`; const k = r(); L.push(k < .16 ? `${t} ERROR disk timeout on ${ip()}` : k < .24 ? `${t} error login failed for guest` : k < .4 ? `${t} WARN slow answer from ${ip()}` : `${t} INFO request ok ${ip()}`); }
+  L[3] = '03:04 ERROR disk timeout on 10.0.0.12'; L[9] = '03:11 error login failed for guest'; L[n - 1] = '03:59 INFO night shift over'; return L.join('\n') + '\n';
+};
+const cnt = (d, re) => d.split('\n').filter(x => re.test(x)).length;
+
+const LESSONS = [
+{ id: 'first-command', t: ['Your first command', 'Prima ta comandă'], s: ['whoami, pwd, hostname', 'whoami, pwd, hostname'],
+  read: [
+    [['The terminal', 'Terminalul'], ['You type one line, press Enter, and the computer answers. That is the whole idea.', 'Scrii un rând, apeși Enter, iar calculatorul răspunde. Asta e toată ideea.']],
+    [['The prompt', 'Promptul'], ['Before the cursor you see who you are, which machine you are on and which folder you are in. The ~ sign means your home folder. The $ means you are a normal user; root gets a #.', 'Înaintea cursorului vezi cine ești, pe ce calculator și în ce folder. Semnul ~ înseamnă folderul tău personal. $ înseamnă utilizator obișnuit; root are #.'], '[mo@rhel10 ~]$'],
+    [['Mistakes are safe here', 'Aici poți greși'], ['If a command does not exist, the shell says so and waits for the next one. Nothing breaks.', 'Dacă o comandă nu există, shell-ul îți spune și așteaptă următoarea. Nu se strică nimic.'], '$ hello\nbash: hello: command not found'],
+  ],
+  lab: { home: () => ({}), tasks: () => [
+    { m: ['Ask Linux which user you are.', 'Întreabă Linuxul ce utilizator ești.'], h: [['The command is a question in English, written as one word.', 'Comanda e o întrebare în engleză, scrisă într-un singur cuvânt.'], ['“Who am I?” without spaces and without the question mark.', '„Who am I?”, fără spații și fără semnul întrebării.']], ok: (s, l) => (used(l, 'whoami') || used(l, 'id')) && /\bmo\b/.test(l.text), y: ['It says mo. That is the user name you logged in with.', 'Răspunde mo. E numele cu care te-ai conectat.'] },
+    { m: ['Now find out which folder you are in.', 'Află acum în ce folder ești.'], h: [['The command is short for “print working directory”.', 'Comanda vine de la „print working directory”.'], ['Three letters: the first of each word.', 'Trei litere: prima din fiecare cuvânt.']], ok: (s, l) => used(l, 'pwd') && clean(l) === s.cwd, y: ['/home/mo is your home folder. Every normal user has one under /home.', '/home/mo e folderul tău personal. Fiecare utilizator obișnuit are unul în /home.'] },
+    { m: ['Make a mistake on purpose: type a word that is not a command.', 'Greșește intenționat: scrie un cuvânt care nu e comandă.'], h: [['Any word will do, even your name.', 'Merge orice cuvânt, chiar și numele tău.'], ['Read what the shell answers. You will see that message often.', 'Citește ce răspunde shell-ul. Vei vedea des mesajul ăsta.']], ok: (s, l) => l.code === 127, y: ['“command not found” almost always means a typo. Check the spelling first.', '„command not found” înseamnă aproape mereu o greșeală de scriere. Verifică întâi literele.'] },
+    { m: ['Ask for the name of this machine.', 'Cere numele acestui calculator.'], h: [['On a network, a machine is called a host.', 'Într-o rețea, un calculator se numește „host”.'], ['Join “host” and “name”.', 'Lipește „host” și „name”.']], ok: (s, l) => l.code === 0 && !l.cmds.includes('echo') && clean(l) === 'rhel10', y: ['The same name appears in your prompt, after the @.', 'Același nume apare și în prompt, după @.'] },
+  ] },
+  drill: { home: () => ({}), tasks: r => shuffle(r, [
+    { m: ['Which user are you?', 'Ce utilizator ești?'], ok: (s, l) => (used(l, 'whoami') || used(l, 'id')) && /\bmo\b/.test(l.text) },
+    { m: ['Which folder are you in?', 'În ce folder ești?'], ok: (s, l) => used(l, 'pwd') },
+    { m: ['What is this machine called?', 'Cum se numește calculatorul?'], ok: (s, l) => l.code === 0 && !l.cmds.includes('echo') && clean(l) === 'rhel10' },
+  ]) } },
+
+{ id: 'look-and-move', t: ['Look around and move', 'Privește și mută-te'], s: ['ls, cd, hidden files', 'ls, cd, fișiere ascunse'],
+  read: [
+    [['Everything is a tree', 'Totul e un arbore'], ['Linux has one tree of folders. It starts at / and has no drive letters. Your files live in /home/mo.', 'Linux are un singur arbore de foldere. Începe la / și nu are litere de disc. Fișierele tale stau în /home/mo.']],
+    [['Full path or short path', 'Cale completă sau scurtă'], ['A path that starts with / is counted from the top. Any other path is counted from where you are now.', 'O cale care începe cu / se numără de sus. Orice altă cale se numără de unde ești acum.'], '/etc/ssh     from the top\nDocuments    from here'],
+    [['Three shortcuts', 'Trei scurtături'], ['Two dots mean the folder above. The ~ sign means home. The word cd alone also takes you home.', 'Două puncte înseamnă folderul de deasupra. Semnul ~ înseamnă acasă. Și cd singur te duce acasă.']],
+    [['Hidden files', 'Fișiere ascunse'], ['A name that starts with a dot is hidden from a normal listing. Settings are often kept there.', 'Un nume care începe cu punct nu apare la listarea obișnuită. Acolo stau adesea setările.']],
+  ],
+  lab: { home: () => ({ Documents: dir({ 'plan.txt': file('learn linux\n') }), Downloads: dir(), servers: dir({ web01: dir({ 'status.txt': file('up\n') }), db01: dir() }), 'notes.txt': file('coffee first\n'), '.lamp': file('Mo likes light.\n'), '.bashrc': file('# settings\n') }), tasks: () => [
+    { m: ['List what is in your home folder.', 'Listează ce ai în folderul tău.'], h: [['The command is short for “list”.', 'Comanda vine de la „list”.'], ['Two letters.', 'Două litere.']], ok: (s, l) => used(l, 'ls') && /servers/.test(l.text), y: ['Folders and files, side by side. Names only.', 'Foldere și fișiere, unele lângă altele. Doar numele.'] },
+    { m: ['Something is hidden here. List everything, hidden names too.', 'E ceva ascuns aici. Listează tot, inclusiv numele ascunse.'], h: [['The same command takes an option. Options start with a dash.', 'Aceeași comandă primește o opțiune. Opțiunile încep cu liniuță.'], ['The option is the first letter of “all”.', 'Opțiunea e prima literă din „all”.']], ok: (s, l) => used(l, 'ls') && /\.lamp/.test(l.text), y: ['You found .lamp. The dot at the front is all that hides it.', 'Ai găsit .lamp. Doar punctul din față îl ascunde.'] },
+    { m: ['Go into the folder servers, then into web01.', 'Intră în folderul servers, apoi în web01.'], h: [['The command is short for “change directory”.', 'Comanda vine de la „change directory”.'], ['You can do it in two steps, or in one with a slash between the names.', 'Poți în doi pași, sau într-unul singur, cu un slash între nume.']], ok: s => s.cwd === J('servers/web01'), y: ['Look at the prompt: it changed to web01.', 'Uită-te la prompt: s-a schimbat în web01.'] },
+    { m: ['Go up one folder, back to servers.', 'Urcă un folder, înapoi în servers.'], h: [['Use the shortcut for “the folder above”.', 'Folosește scurtătura pentru „folderul de deasupra”.'], ['Same command, then a space, then two dots.', 'Aceeași comandă, spațiu, apoi două puncte.']], ok: s => s.cwd === J('servers'), y: ['Up one level. You can chain it: ../.. goes up two.', 'Un nivel mai sus. Se poate repeta: ../.. urcă două.'] },
+    { m: ['Jump straight to /etc, where system settings live.', 'Sari direct în /etc, unde stau setările sistemului.'], h: [['It is a full path, so it works from anywhere.', 'E o cale completă, deci merge de oriunde.'], ['Do not forget the slash at the front.', 'Nu uita slash-ul din față.']], ok: s => s.cwd === '/etc', y: ['A full path does not care where you were.', 'Unei căi complete nu-i pasă unde erai.'] },
+    { m: ['Go home in one move.', 'Întoarce-te acasă dintr-o mișcare.'], h: [['There are three ways. One needs no path at all.', 'Sunt trei feluri. Unul nu cere nicio cale.'], ['Try the command alone.', 'Încearcă doar comanda, singură.']], ok: s => s.cwd === '/home/mo', y: ['Home. When you are lost, this always works.', 'Acasă. Când te-ai rătăcit, asta merge mereu.'] },
+  ] },
+  drill: { home: r => { const [a, b, c] = shuffle(r, ['blue', 'delta', 'moon', 'harbor', 'copper', 'fog']); r.n = [a, b, c]; return { [a]: dir({ [b]: dir({ ['.' + c]: file('x') }) }), 'todo.txt': file('sleep\n') }; }, tasks: r => { const [a, b, c] = r.n; return [
+    { m: [`Go into ${b}, which is inside ${a}.`, `Intră în ${b}, care e în ${a}.`], ok: s => s.cwd === J(a, b) },
+    { m: ['There is one hidden file here. Make it show.', 'Aici e un fișier ascuns. Fă-l să apară.'], ok: (s, l) => used(l, 'ls') && l.text.includes('.' + c) },
+    { m: [`Go up one folder, to ${a}.`, `Urcă un folder, în ${a}.`], ok: s => s.cwd === J(a) },
+    { m: ['Go to /var/log.', 'Mergi în /var/log.'], ok: s => s.cwd === '/var/log' },
+    { m: ['Go home.', 'Mergi acasă.'], ok: s => s.cwd === '/home/mo' },
+  ]; } } },
+
+{ id: 'create', t: ['Create files and folders', 'Creează fișiere și foldere'], s: ['mkdir, touch, echo >', 'mkdir, touch, echo >'],
+  read: [
+    [['Folders', 'Foldere'], ['mkdir makes a folder. If the folders above it do not exist yet, it refuses, unless you add an option.', 'mkdir face un folder. Dacă folderele de deasupra nu există încă, refuză, în afară de cazul când adaugi o opțiune.']],
+    [['Files', 'Fișiere'], ['touch makes an empty file. To put text in a file, send the output of echo into it with an arrow.', 'touch face un fișier gol. Ca să pui text într-un fișier, trimite în el ce scrie echo, cu o săgeată.'], '$ echo "hello" > greeting.txt'],
+    [['One arrow or two', 'O săgeată sau două'], ['One arrow replaces what was in the file, with no warning. Two arrows add at the end.', 'O săgeată înlocuiește ce era în fișier, fără avertisment. Două săgeți adaugă la sfârșit.'], '>    replace\n>>   add'],
+  ],
+  lab: { home: () => ({}), tasks: () => [
+    { m: ['Make a folder called lab.', 'Fă un folder numit lab.'], h: [['The command is short for “make directory”.', 'Comanda vine de la „make directory”.'], ['Command, space, name of the folder.', 'Comanda, spațiu, numele folderului.']], ok: s => isD(s, 'lab'), y: ['No answer means it worked. Linux only talks when something is wrong.', 'Niciun răspuns înseamnă că a mers. Linux vorbește doar când ceva nu e bine.'] },
+    { m: ['In one command, make site/css/img. None of the three exists yet.', 'Dintr-o singură comandă, fă site/css/img. Niciunul nu există încă.'], h: [['Without an option it fails. Look for “parents” in the help.', 'Fără opțiune nu merge. Caută „parent” în ajutor.'], ['Type mkdir --help and read the first option.', 'Scrie mkdir --help și citește prima opțiune.']], ok: s => isD(s, 'site/css/img'), y: ['The -p option made all three, and it never complains if they exist.', 'Opțiunea -p le-a făcut pe toate trei și nu se plânge dacă există deja.'] },
+    { m: ['Make an empty file called empty.txt inside lab.', 'Fă un fișier gol numit empty.txt în lab.'], h: [['The command sounds like tapping the file with a finger.', 'Comanda sună ca o atingere cu degetul.'], ['You can stay where you are and give the path lab/empty.txt.', 'Poți rămâne unde ești și să dai calea lab/empty.txt.']], ok: s => txt(s, 'lab/empty.txt') === '', y: ['Zero bytes, but it exists.', 'Zero octeți, dar există.'] },
+    { m: ['Write the words server up into a file called status.txt, in your home folder.', 'Scrie cuvintele server up într-un fișier numit status.txt, în folderul tău.'], h: [['Print the text with echo and send it into the file.', 'Afișează textul cu echo și trimite-l în fișier.'], ['Use one arrow between the text and the file name.', 'Pune o săgeată între text și numele fișierului.']], ok: s => /^server up\s*$/.test(txt(s, 'status.txt') || ''), y: ['The arrow took the text from the screen and put it in the file.', 'Săgeata a luat textul de pe ecran și l-a pus în fișier.'] },
+    { m: ['Add a second line, disk ok, without losing the first one.', 'Adaugă un al doilea rând, disk ok, fără să-l pierzi pe primul.'], h: [['One arrow would erase the first line.', 'O singură săgeată ar șterge primul rând.'], ['Two arrows add at the end. If you lost the first line, write it again, then add.', 'Două săgeți adaugă la sfârșit. Dacă ai pierdut primul rând, scrie-l din nou, apoi adaugă.']], ok: s => /^server up\s*\ndisk ok\s*$/.test(txt(s, 'status.txt') || ''), y: ['Two lines. On a real server, mixing up > and >> is how settings get lost.', 'Două rânduri. Pe un server adevărat, așa se pierd setările: confunzi > cu >>.'] },
+  ] },
+  drill: { home: r => { r.n = shuffle(r, ['alpha', 'river', 'north', 'cedar', 'pixel', 'amber']); return {}; }, tasks: r => { const [a, b, c, d] = r.n; return [
+    { m: [`Make ${a}/${b}/${c} in one command.`, `Fă ${a}/${b}/${c} dintr-o singură comandă.`], ok: s => isD(s, `${a}/${b}/${c}`) },
+    { m: [`Make an empty file ${d}.conf inside ${a}.`, `Fă un fișier gol ${d}.conf în ${a}.`], ok: s => txt(s, `${a}/${d}.conf`) === '' },
+    { m: [`Write the word start into ${b}.log in your home folder.`, `Scrie cuvântul start în ${b}.log, în folderul tău.`], ok: s => /^start\s*$/.test(txt(s, b + '.log') || '') },
+    { m: ['Add the word stop as a second line in the same file.', 'Adaugă cuvântul stop ca al doilea rând în același fișier.'], ok: s => /^start\s*\nstop\s*$/.test(txt(s, b + '.log') || '') },
+  ]; } } },
+
+{ id: 'copy-move-delete', t: ['Copy, move, delete', 'Copiază, mută, șterge'], s: ['cp, mv, rm', 'cp, mv, rm'],
+  read: [
+    [['From, then to', 'De unde, apoi unde'], ['Copy and move always take the source first and the destination last.', 'La copiere și mutare, sursa e mereu prima, iar destinația ultima.'], '$ cp source destination'],
+    [['Renaming is moving', 'Redenumirea e o mutare'], ['There is no rename command to learn. Moving a file to a new name in the same folder renames it.', 'Nu există o comandă separată de redenumire. Muți fișierul pe un nume nou, în același folder.']],
+    [['Deleting is final', 'Ștergerea e definitivă'], ['There is no recycle bin. Look first, then delete. Before any delete with a star, run ls with the same star.', 'Nu există coș de gunoi. Uită-te întâi, apoi șterge. Înainte să ștergi cu steluță, rulează ls cu aceeași steluță.'], '$ ls *.tmp\nold1.tmp  old2.tmp'],
+  ],
+  lab: { home: () => ({ 'app.conf': file('port=80\n'), 'repotr.txt': file('all good\n'), project: dir({ 'main.sh': file('echo hi\n'), docs: dir({ 'readme.txt': file('read me\n') }) }), 'old1.tmp': file('x'), 'old2.tmp': file('x'), 'old3.tmp': file('x'), trash: dir({ 'a.txt': file('a') }), archive: dir() }), tasks: () => [
+    { m: ['Before you change app.conf, make a copy called app.conf.bak.', 'Înainte să modifici app.conf, fă o copie numită app.conf.bak.'], h: [['The command is “copy” without its vowels, two letters.', 'Comanda e „copy” prescurtat, două litere.'], ['Source first, new name last.', 'Întâi sursa, la final numele nou.']], ok: s => txt(s, 'app.conf') === 'port=80\n' && txt(s, 'app.conf.bak') === 'port=80\n', y: ['A backup before every change. This habit will save you one night.', 'O copie înainte de orice modificare. Obiceiul ăsta te va salva într-o noapte.'] },
+    { m: ['The file repotr.txt has a typo. Rename it to report.txt.', 'Fișierul repotr.txt e scris greșit. Redenumește-l report.txt.'], h: [['Renaming is moving to a new name.', 'Redenumirea înseamnă mutare pe un nume nou.'], ['The command is “move”, shortened to two letters.', 'Comanda e „move”, prescurtată la două litere.']], ok: s => !has(s, 'repotr.txt') && txt(s, 'report.txt') === 'all good\n', y: ['Same file, new name.', 'Același fișier, nume nou.'] },
+    { m: ['Move report.txt into the folder archive.', 'Mută report.txt în folderul archive.'], h: [['Same command. The destination is a folder this time.', 'Aceeași comandă. De data asta, destinația e un folder.'], ['File first, folder last.', 'Întâi fișierul, la final folderul.']], ok: s => !has(s, 'report.txt') && has(s, 'archive/report.txt'), y: ['When the destination is a folder, the file keeps its name.', 'Când destinația e un folder, fișierul își păstrează numele.'] },
+    { m: ['Copy the whole folder project to project2.', 'Copiază tot folderul project în project2.'], h: [['A plain copy skips folders and tells you so. Try it and read.', 'Copierea simplă sare peste foldere și îți spune asta. Încearcă și citește.'], ['Add the option for “recursive”.', 'Adaugă opțiunea pentru „recursive”.']], ok: s => txt(s, 'project2/docs/readme.txt') === 'read me\n' && has(s, 'project2/main.sh') && isD(s, 'project'), y: ['Recursive means the folder and everything inside it.', 'Recursiv înseamnă folderul și tot ce e în el.'] },
+    { m: ['Delete the three files that end in .tmp, and nothing else.', 'Șterge cele trei fișiere care se termină în .tmp și nimic altceva.'], h: [['A star stands for any characters.', 'O steluță ține loc de orice caractere.'], ['The command is “remove”, shortened to two letters. Check with ls first.', 'Comanda e „remove”, prescurtată la două litere. Verifică întâi cu ls.']], ok: s => !['old1.tmp', 'old2.tmp', 'old3.tmp'].some(f => has(s, f)) && has(s, 'app.conf') && isD(s, 'project'), y: ['The shell turned the star into three names before rm even started.', 'Shell-ul a transformat steluța în trei nume înainte ca rm să pornească.'] },
+    { m: ['Delete the folder trash with everything in it.', 'Șterge folderul trash cu tot ce e în el.'], h: [['rm refuses folders, unless you ask for the same option as for copying.', 'rm refuză folderele, dacă nu ceri aceeași opțiune ca la copiere.'], ['Check the name twice before pressing Enter.', 'Verifică numele de două ori înainte de Enter.']], ok: s => !has(s, 'trash') && isD(s, 'project') && isD(s, 'archive'), y: ['Gone for good. No bin, no undo.', 'Dispărut definitiv. Fără coș, fără undo.'] },
+  ] },
+  drill: { home: r => { const n = r.n = shuffle(r, ['web', 'mail', 'store', 'radio', 'atlas']); return { [n[0] + '.conf']: file('v=1\n'), [n[1]]: dir({ 'one.txt': file('1\n'), in: dir({ 'two.txt': file('2\n') }) }), 'a.old': file('x'), 'b.old': file('x'), 'keep.txt': file('keep\n') }; }, tasks: r => { const [a, b, c] = r.n; return [
+    { m: [`Copy ${a}.conf to ${a}.conf.bak.`, `Copiază ${a}.conf în ${a}.conf.bak.`], ok: s => txt(s, a + '.conf') === 'v=1\n' && txt(s, a + '.conf.bak') === 'v=1\n' },
+    { m: [`Copy the folder ${b} to ${c}.`, `Copiază folderul ${b} în ${c}.`], ok: s => txt(s, `${c}/in/two.txt`) === '2\n' && isD(s, b) },
+    { m: ['Rename keep.txt to kept.txt.', 'Redenumește keep.txt în kept.txt.'], ok: s => !has(s, 'keep.txt') && txt(s, 'kept.txt') === 'keep\n' },
+    { m: ['Delete every file that ends in .old.', 'Șterge toate fișierele care se termină în .old.'], ok: s => !has(s, 'a.old') && !has(s, 'b.old') && has(s, 'kept.txt') },
+    { m: [`Delete the folder ${b}.`, `Șterge folderul ${b}.`], ok: s => !has(s, b) && isD(s, c) },
+  ]; } } },
+
+{ id: 'read-files', t: ['Read files', 'Citește fișiere'], s: ['cat, head, tail, wc', 'cat, head, tail, wc'],
+  read: [
+    [['Short files', 'Fișiere scurte'], ['cat prints the whole file at once. Fine for ten lines, painful for ten thousand.', 'cat afișează tot fișierul deodată. Bun la zece rânduri, chinuitor la zece mii.']],
+    [['Long files', 'Fișiere lungi'], ['head shows the start, tail shows the end. New log lines are written at the end, so tail is the one you will use at night.', 'head arată începutul, tail arată sfârșitul. Rândurile noi din loguri se scriu la sfârșit, deci noaptea vei folosi tail.'], '$ head file     first 10 lines\n$ tail file     last 10 lines'],
+    [['Counting', 'Numărat'], ['wc counts lines, words and bytes. One option gives you only the lines.', 'wc numără rânduri, cuvinte și octeți. O opțiune îți dă doar rândurile.']],
+  ],
+  lab: { home: r => ({ 'motd.txt': file('Welcome to rhel10.\nBackups run at 02:00.\n'), 'night.log': file(LOG(r)) }), tasks: r => [
+    { m: ['Print the whole file motd.txt.', 'Afișează tot fișierul motd.txt.'], h: [['The command is also an animal.', 'Comanda e și un animal, în engleză.'], ['Command, space, file name.', 'Comanda, spațiu, numele fișierului.']], ok: (s, l) => l.code === 0 && /Welcome to rhel10\.\nBackups run/.test(l.text), y: ['Short file, whole file.', 'Fișier scurt, tot fișierul.'] },
+    { m: ['Show only the first 3 lines of night.log.', 'Arată doar primele 3 rânduri din night.log.'], h: [['The start of a file is its head.', 'Începutul unui fișier e „capul” lui.'], ['Add an option with a number: -n and then how many.', 'Adaugă o opțiune cu număr: -n și apoi câte.']], ok: (s, l) => clean(l) === s.get(J('night.log')).d.split('\n').slice(0, 3).join('\n'), y: ['Without the number you would get ten lines.', 'Fără număr ai fi primit zece rânduri.'] },
+    { m: ['Show only the last 5 lines of night.log.', 'Arată doar ultimele 5 rânduri din night.log.'], h: [['The other end of the animal.', 'Celălalt capăt al animalului.'], ['Same option as before, other command.', 'Aceeași opțiune ca înainte, altă comandă.']], ok: (s, l) => clean(l) === s.get(J('night.log')).d.trim().split('\n').slice(-5).join('\n'), y: ['This is where you look first when something has just failed.', 'Aici te uiți prima dată când tocmai a picat ceva.'] },
+    { m: ['How many lines does night.log have? Print the number.', 'Câte rânduri are night.log? Afișează numărul.'], h: [['The command is short for “word count”, but it counts lines too.', 'Comanda vine de la „word count”, dar numără și rânduri.'], ['Use the option that is the first letter of “lines”.', 'Folosește opțiunea care e prima literă din „lines”.']], ok: (s, l) => used(l, 'wc') && opt(l, 'wc', /^-l$|--lines/) && nums(l) === '' + cnt(s.get(J('night.log')).d, /./), y: ['One number, exact, faster than scrolling.', 'Un număr, exact, mai repede decât să derulezi.'] },
+  ] },
+  drill: { home: r => { r.n = [2 + Math.floor(r() * 3), 2 + Math.floor(r() * 4), pick(r, ['boot', 'mail', 'cron'])]; return { [r.n[2] + '.log']: file(LOG(r)), 'readme.txt': file('Lamp on.\nCoffee ready.\n') }; }, tasks: r => { const [a, b, f] = r.n, L = s => s.get(J(f + '.log')).d.trim().split('\n'); return [
+    { m: [`Show the last ${b} lines of ${f}.log.`, `Arată ultimele ${b} rânduri din ${f}.log.`], ok: (s, l) => clean(l) === L(s).slice(-b).join('\n') },
+    { m: [`Show the first ${a} lines of ${f}.log.`, `Arată primele ${a} rânduri din ${f}.log.`], ok: (s, l) => clean(l) === L(s).slice(0, a).join('\n') },
+    { m: [`Print how many lines ${f}.log has.`, `Afișează câte rânduri are ${f}.log.`], ok: (s, l) => used(l, 'wc') && opt(l, 'wc', /^-l$|--lines/) && nums(l) === '' + L(s).length },
+    { m: ['Print the whole readme.txt.', 'Afișează tot readme.txt.'], ok: (s, l) => /Lamp on\.\nCoffee ready\./.test(l.text) },
+  ]; } } },
+
+{ id: 'get-help', t: ['Get help without the internet', 'Ajutor fără internet'], s: ['man, --help', 'man, --help'],
+  read: [
+    [['The exam has no internet', 'La examen nu ai internet'], ['But the manual is on the machine. Knowing how to look things up beats knowing them by heart.', 'Dar manualul e pe calculator. Să știi unde să cauți e mai bun decât să înveți pe de rost.']],
+    [['Two ways to ask', 'Două feluri de a întreba'], ['Add --help to a command for a short answer. Use man for the full page. On a real machine, man opens a reader: / searches and q closes it.', 'Adaugă --help la o comandă pentru un răspuns scurt. Folosește man pentru pagina completă. Pe un calculator adevărat, man deschide un cititor: / caută, iar q îl închide.'], '$ ls --help\n$ man ls'],
+    [['In this lesson', 'În lecția asta'], ['You will not be told the option. Find it yourself, then use it.', 'Nu-ți spun opțiunea. O găsești singur, apoi o folosești.']],
+  ],
+  lab: { home: () => ({ 'tiny.txt': file('a'), 'big.iso': file('x'.repeat(9000)), 'middle.txt': file('m'.repeat(700)), 'ages.txt': file('9\n100\n23\n5\n'), work: dir({ 'run.sh': file('echo run\n', { m: 0o755, ts: 1700000000000 }) }) }), tasks: () => [
+    { m: ['Open the manual page of ls.', 'Deschide pagina de manual a comenzii ls.'], h: [['The command is short for “manual”.', 'Comanda vine de la „manual”.'], ['Three letters, then the name of the command you want to read about.', 'Trei litere, apoi numele comenzii despre care vrei să citești.']], ok: (s, l) => used(l, 'man') && /^ {2}ls -/m.test(l.text), y: ['Name, how to write it, options. Every manual page has the same order.', 'Nume, cum se scrie, opțiuni. Toate paginile de manual au aceeași ordine.'] },
+    { m: ['Find the option that sorts by file size, and list the folder with it.', 'Găsește opțiunea care sortează după mărime și listează folderul cu ea.'], h: [['Read the page again and look for the word “size”.', 'Citește din nou pagina și caută cuvântul „size”.'], ['It is a capital letter. Linux treats capitals as different options.', 'E o literă mare. Pentru Linux, literele mari sunt alte opțiuni.']], ok: (s, l) => used(l, 'ls') && opt(l, 'ls', /^-\w*S/) && /^\S*.*big\.iso/s.test(l.text), y: ['The biggest comes first. Handy when a disk is full.', 'Cel mai mare e primul. Util când s-a umplut discul.'] },
+    { m: ['Sort ages.txt as numbers, so that 5 comes before 100.', 'Sortează ages.txt ca numere, astfel încât 5 să fie înainte de 100.'], h: [['The command is sort. Ask it for help.', 'Comanda e sort. Cere-i ajutorul.'], ['Look for “numbers” in the list of options.', 'Caută „numbers” în lista de opțiuni.']], ok: (s, l) => clean(l) === '5\n9\n23\n100', y: ['Without the option, 100 comes before 5, because sort compares text.', 'Fără opțiune, 100 vine înainte de 5, pentru că sort compară text.'] },
+    { m: ['Copy the folder work to backup, keeping its permissions and times.', 'Copiază folderul work în backup, păstrând permisiunile și datele.'], h: [['Ask cp for help and look for “keep”.', 'Cere ajutorul lui cp și caută „keep”.'], ['One option does both jobs: folders and keeping. It stands for “archive”.', 'O singură opțiune face ambele lucruri. Vine de la „archive”.']], ok: s => s.get(J('backup/run.sh'))?.ts === 1700000000000 && s.get(J('backup/run.sh')).m === 0o755, y: ['This is the copy you want for backups.', 'Asta e copia pe care o vrei la backup.'] },
+  ] },
+  drill: { home: r => { r.n = [pick(r, ['north', 'south', 'east'])]; return { 'list.txt': file('pear\napple\npear\nfig\napple\n'), 'poem.txt': file('one\ntwo\nthree\n') }; }, tasks: r => { const [a] = r.n; return [
+    { m: ['Print poem.txt with its lines numbered.', 'Afișează poem.txt cu rândurile numerotate.'], ok: (s, l) => /1\W+one[\s\S]*3\W+three/.test(l.text) },
+    { m: ['Sort list.txt and drop the repeated lines, with one command.', 'Sortează list.txt și scoate rândurile repetate, cu o singură comandă.'], ok: (s, l) => clean(l) === 'apple\nfig\npear' },
+    { m: [`Make a folder ${a} and have mkdir print a message about it.`, `Fă un folder ${a} și fă-l pe mkdir să afișeze un mesaj.`], ok: (s, l) => isD(s, a) && /created directory/.test(l.text) },
+  ]; } } },
+
+{ id: 'pipes-grep', t: ['Search and connect', 'Caută și leagă comenzi'], s: ['grep, |, >, 2>', 'grep, |, >, 2>'],
+  read: [
+    [['Find the lines that matter', 'Găsește rândurile importante'], ['grep prints only the lines that contain what you ask for. Capital letters count, unless you tell it to ignore them.', 'grep afișează doar rândurile care conțin ce ceri. Literele mari contează, dacă nu-i spui să le ignore.'], '$ grep word file'],
+    [['The pipe', 'Țeava'], ['The | sign takes what one command prints and hands it to the next. Small tools, joined together.', 'Semnul | ia ce afișează o comandă și îi dă următoarei. Unelte mici, legate între ele.'], '$ ls | wc -l'],
+    [['Two kinds of output', 'Două feluri de ieșire'], ['Results and error messages travel separately. > saves the results. 2> saves the errors.', 'Rezultatele și mesajele de eroare merg separat. > salvează rezultatele. 2> salvează erorile.']],
+  ],
+  lab: { home: r => ({ 'night.log': file(LOG(r)) }), tasks: () => [
+    { m: ['Print only the lines of night.log that contain ERROR, in capitals.', 'Afișează doar rândurile din night.log care conțin ERROR, cu majuscule.'], h: [['Pattern first, file second.', 'Întâi ce cauți, apoi fișierul.'], ['The command is grep. Type the word exactly as it appears.', 'Comanda e grep. Scrie cuvântul exact cum apare.']], ok: (s, l) => clean(l) === s.get(J('night.log')).d.split('\n').filter(x => /ERROR/.test(x)).join('\n'), y: ['From a full log to the lines that matter.', 'De la tot logul la rândurile care contează.'] },
+    { m: ['Some errors are written in small letters. Print them all, small and capital.', 'Unele erori sunt scrise cu litere mici. Afișează-le pe toate.'], h: [['There is an option to ignore case.', 'Există o opțiune care ignoră majusculele.'], ['It is the first letter of “ignore”.', 'E prima literă din „ignore”.']], ok: (s, l) => clean(l) === s.get(J('night.log')).d.split('\n').filter(x => /error/i.test(x)).join('\n'), y: ['Now the failed logins show up too.', 'Acum apar și conectările eșuate.'] },
+    { m: ['Print only the number of those lines, small and capital together.', 'Afișează doar numărul acestor rânduri, mici și mari împreună.'], h: [['Either send the lines on to a command that counts, or find the option of grep.', 'Fie trimiți rândurile unei comenzi care numără, fie găsești opțiunea lui grep.'], ['With a pipe: the search, then |, then count the lines.', 'Cu țeavă: căutarea, apoi |, apoi numeri rândurile.']], ok: (s, l) => clean(l) === '' + cnt(s.get(J('night.log')).d, /error/i) && !l.cmds.includes('echo'), y: ['Two ways, same number. The exam accepts both, and so do I.', 'Două căi, același număr. Examenul le acceptă pe amândouă, și eu la fel.'] },
+    { m: ['Save the ERROR lines, in capitals, into errors.txt.', 'Salvează rândurile cu ERROR, cu majuscule, în errors.txt.'], h: [['You already know the arrow that writes into a file.', 'Știi deja săgeata care scrie într-un fișier.'], ['The first search of this lesson, then an arrow, then the file name.', 'Prima căutare din lecție, apoi o săgeată, apoi numele fișierului.']], ok: s => { const d = txt(s, 'errors.txt'); return !!d && d.trim() === s.get(J('night.log')).d.split('\n').filter(x => /ERROR/.test(x)).join('\n'); }, y: ['Nothing on the screen, everything in the file.', 'Nimic pe ecran, totul în fișier.'] },
+    { m: ['Run ls on a name that does not exist and catch the error message in problems.txt.', 'Rulează ls pe un nume care nu există și prinde mesajul de eroare în problems.txt.'], h: [['A plain arrow will not catch it. Errors use channel number 2.', 'Săgeata simplă nu îl prinde. Erorile merg pe canalul 2.'], ['Put the 2 right before the arrow, with no space between them.', 'Pune 2 chiar înaintea săgeții, fără spațiu între ele.']], ok: s => /cannot access/.test(txt(s, 'problems.txt') || ''), y: ['Results on channel 1, errors on channel 2.', 'Rezultatele pe canalul 1, erorile pe canalul 2.'] },
+  ] },
+  drill: { home: r => { r.n = [pick(r, ['WARN', 'INFO']), pick(r, ['found', 'result', 'picked'])]; return { 'shift.log': file(LOG(r)) }; }, tasks: r => { const [w, f] = r.n; const L = (s, re, not) => s.get(J('shift.log')).d.trim().split('\n').filter(x => re.test(x) !== !!not); return [
+    { m: [`Save every line of shift.log that contains ${w} into ${f}.txt.`, `Salvează toate rândurile din shift.log care conțin ${w} în ${f}.txt.`], ok: s => (txt(s, f + '.txt') || '').trim() === L(s, new RegExp(w)).join('\n') },
+    { m: ['Print how many lines contain error, small or capital.', 'Afișează câte rânduri conțin error, cu litere mici sau mari.'], ok: (s, l) => clean(l) === '' + L(s, /error/i).length && !l.cmds.includes('echo') },
+    { m: ['Print the lines that do NOT contain INFO.', 'Afișează rândurile care NU conțin INFO.'], ok: (s, l) => clean(l) === L(s, /INFO/, 1).join('\n') },
+  ]; } } },
+
+{ id: 'permissions', t: ['Who may do what', 'Cine ce are voie'], s: ['ls -l, chmod', 'ls -l, chmod'],
+  read: [
+    [['Read the letters', 'Citește literele'], ['The long listing starts with ten characters. The first is the kind: - file, d folder, l link. Then come three groups of three: owner, group, everyone else.', 'Listarea lungă începe cu zece caractere. Primul e felul: - fișier, d folder, l link. Apoi vin trei grupuri de câte trei: proprietar, grup, restul lumii.'], '-rw-r-----\n owner: read, write\n group: read\n others: nothing'],
+    [['Letters or numbers', 'Litere sau numere'], ['With letters you change one thing: u, g, o, then + or -, then r, w or x. With numbers you set everything: r is 4, w is 2, x is 1, and you add them up for each group.', 'Cu litere schimbi un singur lucru: u, g, o, apoi + sau -, apoi r, w sau x. Cu numere le pui pe toate: r e 4, w e 2, x e 1, și le aduni pentru fiecare grup.'], 'rw-  = 4+2   = 6\nr-x  = 4+1   = 5\nr--  = 4     = 4'],
+    [['Why 777 is a bad idea', 'De ce 777 e o idee proastă'], ['It lets anyone change the file. When something fails, find the missing permission and add only that one.', 'Lasă pe oricine să schimbe fișierul. Când ceva nu merge, găsește permisiunea care lipsește și adaug-o doar pe aceea.']],
+  ],
+  lab: { home: () => ({ 'hello.sh': file('#!/bin/bash\necho "It runs. Mo is happy."\n'), 'key.txt': file('do not share\n'), 'team.conf': file('mode=night\n', { m: 0o600 }), 'open.txt': file('anyone can write here\n', { m: 0o666 }) }), tasks: () => [
+    { m: ['Show the permissions of the files in this folder.', 'Arată permisiunile fișierelor din folder.'], h: [['The list command has a long format.', 'Comanda de listare are un format lung.'], ['The option is the first letter of “long”.', 'Opțiunea e prima literă din „long”.']], ok: (s, l) => used(l, 'ls') && /-rw-r--r--.*hello\.sh/.test(l.text), y: ['hello.sh is rw-r--r--. Nobody may run it yet.', 'hello.sh e rw-r--r--. Nimeni nu are încă voie să-l ruleze.'] },
+    { m: ['Let the owner run hello.sh, then run it. A script here starts with ./', 'Dă-i proprietarului dreptul să ruleze hello.sh, apoi rulează-l. Un script de aici începe cu ./'], h: [['The command is short for “change mode”. The owner is u, running is x.', 'Comanda vine de la „change mode”. Proprietarul e u, rularea e x.'], ['Two commands: change the mode, then type ./ and the name.', 'Două comenzi: schimbi modul, apoi scrii ./ și numele.']], ok: (s, l) => l.code === 0 && /It runs/.test(l.text) && !!l.ran, y: ['One missing x was the whole problem.', 'Un singur x lipsă era toată problema.'] },
+    { m: ['Make key.txt readable and writable by the owner only. Nobody else gets anything.', 'Fă key.txt citibil și scriibil doar de proprietar. Ceilalți, nimic.'], h: [['Owner: 4+2. Group: nothing. Others: nothing.', 'Proprietar: 4+2. Grup: nimic. Restul: nimic.'], ['Three digits, one for each group.', 'Trei cifre, câte una pentru fiecare grup.']], ok: s => s.get(J('key.txt')).m === 0o600, y: ['The usual mode for private keys. SSH refuses a key that others can read.', 'Modul obișnuit pentru chei private. SSH refuză o cheie pe care o pot citi și alții.'] },
+    { m: ['team.conf: owner reads and writes, group only reads, others nothing.', 'team.conf: proprietarul citește și scrie, grupul doar citește, restul nimic.'], h: [['Work out the three digits, one at a time.', 'Calculează cele trei cifre, pe rând.'], ['Write + read, then read, then nothing.', 'Scriere + citire, apoi citire, apoi nimic.']], ok: s => s.get(J('team.conf')).m === 0o640, y: ['You will meet this one a lot in /etc.', 'Pe acesta îl vei întâlni des în /etc.'] },
+    { m: ['Take the right to write in open.txt away from group and others. Leave the rest as it is.', 'Ia grupului și celorlalți dreptul de a scrie în open.txt. Restul rămâne la fel.'], h: [['With letters you can name two groups at once.', 'Cu litere poți numi două grupuri deodată.'], ['g and o, then minus, then the letter for write.', 'g și o, apoi minus, apoi litera pentru scriere.']], ok: s => s.get(J('open.txt')).m === 0o644, y: ['rw-r--r-- again. Safe for a file anyone may read.', 'Din nou rw-r--r--. Sigur pentru un fișier pe care îl poate citi oricine.'] },
+  ] },
+  drill: { home: r => { r.n = shuffle(r, [[0o640, '640'], [0o600, '600'], [0o644, '644'], [0o660, '660']]).slice(0, 2); return { 'one.txt': file('1\n', { m: 0o777 }), 'two.txt': file('2\n', { m: 0o777 }), 'go.sh': file('#!/bin/bash\necho "Done again."\n') }; }, tasks: r => { const D = m => { const g = v => [['nothing', 'nimic'], 0, 0, 0, ['read', 'citire'], 0, ['read and write', 'citire și scriere']][v]; const a = [g(m >> 6), g(m >> 3 & 7), g(m & 7)]; return f => [`${f}: owner ${a[0][0]}, group ${a[1][0]}, others ${a[2][0]}.`, `${f}: proprietar ${a[0][1]}, grup ${a[1][1]}, restul ${a[2][1]}.`]; }; const [a, b] = r.n; return [
+    { m: D(a[0])('one.txt'), ok: s => s.get(J('one.txt')).m === a[0] },
+    { m: D(b[0])('two.txt'), ok: s => s.get(J('two.txt')).m === b[0] },
+    { m: ['Make go.sh run, for the owner only, and run it.', 'Fă go.sh să ruleze, doar pentru proprietar, și rulează-l.'], ok: (s, l) => /Done again/.test(l.text) && !!l.ran && s.get(J('go.sh')).m === 0o744 },
+  ]; } } },
+
+{ id: 'links-find', t: ['Links, and finding files', 'Linkuri și căutare'], s: ['ln, ln -s, find', 'ln, ln -s, find'],
+  read: [
+    [['Two kinds of link', 'Două feluri de link'], ['A soft link is a signpost: it holds a path. Delete the target and the signpost points at nothing. A hard link is a second name for the same file: the data stays until the last name is gone.', 'Un link simbolic e un indicator: ține o cale. Ștergi ținta și indicatorul nu mai duce nicăieri. Un hard link e un al doilea nume pentru același fișier: datele rămân până dispare ultimul nume.']],
+    [['Which order', 'În ce ordine'], ['Like copy: what exists first, the new name last.', 'Ca la copiere: întâi ce există, la final numele nou.'], '$ ln target newname'],
+    [['Find by name', 'Caută după nume'], ['find walks through a folder and everything below it. Put quotes around a star, so that find gets it and not the shell.', 'find parcurge un folder și tot ce e sub el. Pune steluța între ghilimele, ca să ajungă la find, nu la shell.'], '$ find folder -name "pattern"'],
+  ],
+  lab: { home: () => ({ app: dir({ v1: dir({ 'app.conf': file('v=1\n') }), v2: dir({ 'app.conf': file('v=2\n'), logs: dir({ 'today.log': file('ok\n') }) }) }), 'data.txt': file('precious\n'), old: dir({ 'deep.log': file('x\n'), 'photo.png': file('x') }) }), tasks: () => [
+    { m: ['Make a soft link called current that points to the folder app/v2.', 'Fă un link simbolic numit current care duce la folderul app/v2.'], h: [['The command is “link” without its vowel and its last letter.', 'Comanda e „link” prescurtat la două litere.'], ['Add the option for “symbolic”. Target first, new name last.', 'Adaugă opțiunea pentru „symbolic”. Întâi ținta, la final numele nou.']], ok: s => { const n = s.get(J('current'), false); return n?.t === 'l' && s.get(J('current')) === s.get(J('app/v2')); }, y: ['Servers switch versions this way: change the link, not the files.', 'Așa se schimbă versiunile pe servere: muți linkul, nu fișierele.'] },
+    { m: ['Show where the link points, with a long listing.', 'Arată unde duce linkul, cu o listare lungă.'], h: [['You used the long format in the lesson about permissions.', 'Ai folosit formatul lung la lecția despre permisiuni.'], ['Look for the arrow -> at the end of the line.', 'Caută săgeata -> la sfârșitul rândului.']], ok: (s, l) => /current -> \S*app\/v2/.test(l.text), y: ['The l at the start means link, the arrow shows the target.', 'Litera l de la început înseamnă link, săgeata arată ținta.'] },
+    { m: ['Give data.txt a second name, data2.txt, with a hard link.', 'Dă-i lui data.txt un al doilea nume, data2.txt, cu un hard link.'], h: [['Same command, without the option for soft links.', 'Aceeași comandă, fără opțiunea pentru linkuri simbolice.'], ['Existing name first, new name last.', 'Întâi numele existent, la final cel nou.']], ok: s => { const a = s.get(J('data2.txt'), false); return a?.t === 'f' && a.n === 2 && a === s.get(J('data.txt'), false); }, y: ['It is not a copy. Both names lead to the same data.', 'Nu e o copie. Ambele nume duc la aceleași date.'] },
+    { m: ['Delete data.txt, then print data2.txt.', 'Șterge data.txt, apoi afișează data2.txt.'], h: [['Two commands you already know.', 'Două comenzi pe care le știi deja.'], ['Remove the first name, then read the second.', 'Ștergi primul nume, apoi citești al doilea.']], ok: (s, l) => !has(s, 'data.txt') && clean(l) === 'precious', y: ['The data is still there. A soft link would be broken now.', 'Datele sunt tot acolo. Un link simbolic ar fi fost rupt acum.'] },
+    { m: ['Find every file that ends in .log, anywhere under your home folder.', 'Găsește toate fișierele care se termină în .log, oriunde în folderul tău.'], h: [['Start from the dot, which means “here”, and test the name.', 'Pornește de la punct, care înseamnă „aici”, și testează numele.'], ['Quotes around the star. The option is -name.', 'Ghilimele în jurul steluței. Opțiunea e -name.']], ok: (s, l) => used(l, 'find') && /deep\.log/.test(l.text) && /today\.log/.test(l.text) && !/photo|conf/.test(l.text), y: ['Two files, in two different folders, in one line.', 'Două fișiere, din două foldere diferite, dintr-un rând.'] },
+  ] },
+  drill: { home: r => { const n = r.n = shuffle(r, ['lamp', 'coffee', 'cable', 'badge', 'rack']); return { [n[0]]: dir({ [n[1]]: dir({ 'x.conf': file('1\n') }), 'y.conf': file('2\n'), 'z.txt': file('3\n') }), [n[2] + '.txt']: file('same data\n') }; }, tasks: r => { const [a, b, c, d, e] = r.n; return [
+    { m: [`Find every .conf file under ${a}.`, `Găsește toate fișierele .conf din ${a}.`], ok: (s, l) => used(l, 'find') && /x\.conf/.test(l.text) && /y\.conf/.test(l.text) && !/z\.txt/.test(l.text) },
+    { m: [`Make a soft link ${d} that points to ${a}/${b}.`, `Fă un link simbolic ${d} care duce la ${a}/${b}.`], ok: s => s.get(J(d), false)?.t === 'l' && s.get(J(d)) === s.get(J(a, b)) },
+    { m: [`Make a hard link ${e}.txt to ${c}.txt.`, `Fă un hard link ${e}.txt către ${c}.txt.`], ok: s => { const n = s.get(J(e + '.txt'), false); return n?.t === 'f' && n.n === 2 && n === s.get(J(c + '.txt')); } },
+  ]; } } },
+
+{ id: 'archives', t: ['Pack and unpack', 'Împachetează și despachetează'], s: ['tar, gzip, bzip2', 'tar, gzip, bzip2'],
+  read: [
+    [['One file out of many', 'Un fișier din mai multe'], ['tar packs a folder into one file, so that you can move it or keep it as a backup. gzip and bzip2 make it smaller.', 'tar pune un folder într-un singur fișier, ca să-l muți sau să-l păstrezi ca backup. gzip și bzip2 îl fac mai mic.']],
+    [['Pick one letter for the job', 'Alege o literă pentru treabă'], ['c creates, t lists, x extracts. Then z for gzip or j for bzip2. The letter f means “the file is called”, so the archive name must follow it.', 'c creează, t listează, x extrage. Apoi z pentru gzip sau j pentru bzip2. Litera f înseamnă „fișierul se numește”, deci numele arhivei vine imediat după ea.'], '.tar.gz    z\n.tar.bz2   j'],
+    [['List before you extract', 'Listează înainte să extragi'], ['An archive can hold anything. Look inside first, then choose where to unpack it.', 'O arhivă poate conține orice. Uită-te întâi în ea, apoi alege unde o despachetezi.']],
+  ],
+  lab: { home: () => ({ website: dir({ 'index.html': file('<h1>Mo</h1>\n'), img: dir({ 'moth.png': file('png') }) }), restore: dir() }), tasks: () => [
+    { m: ['Pack the folder website into website.tar.gz, compressed with gzip.', 'Împachetează folderul website în website.tar.gz, comprimat cu gzip.'], h: [['Create, gzip, file name. Three letters after one dash.', 'Creare, gzip, numele fișierului. Trei litere după o liniuță.'], ['Archive name first, right after the f. Then the folder.', 'Întâi numele arhivei, imediat după f. Apoi folderul.']], ok: s => { const a = s.get(J('website.tar.gz'))?.arc; return a?.z === 'gzip' && a.L.some(x => /website\/img\/moth\.png$/.test(x)); }, y: ['One file you can copy, move or keep.', 'Un singur fișier, pe care îl poți copia, muta sau păstra.'] },
+    { m: ['List what is inside website.tar.gz without unpacking it.', 'Listează ce e în website.tar.gz fără să-l despachetezi.'], h: [['Change the letter that creates into the one that lists.', 'Schimbă litera care creează cu cea care listează.'], ['The f and the archive name stay.', 'Litera f și numele arhivei rămân.']], ok: (s, l) => used(l, 'tar') && opt(l, 'tar', /t/) && /website\/index\.html/.test(l.text) && !l.args.some(a => a[0] === 'tar' && /^-?[a-z]*[cx]/.test(a[1])), y: ['The names begin with website/, so it will unpack into its own folder.', 'Numele încep cu website/, deci se va despacheta în folderul lui.'] },
+    { m: ['Unpack it into the folder restore.', 'Despachetează-l în folderul restore.'], h: [['Extract, gzip, file. Then tell tar where to go first.', 'Extragere, gzip, fișier. Apoi spune-i lui tar unde să meargă întâi.'], ['The option for the place is a capital C. Or go into restore and use ../ before the archive name.', 'Opțiunea pentru loc e C mare. Sau intră în restore și pune ../ înaintea numelui arhivei.']], ok: s => has(s, 'restore/website/img/moth.png'), y: ['A backup counts only after you have restored it once.', 'Un backup contează abia după ce l-ai restaurat o dată.'] },
+    { m: ['Go home if you left. Pack website again, now as website.tar.bz2 with bzip2.', 'Mergi acasă dacă ai plecat. Împachetează din nou website, acum ca website.tar.bz2, cu bzip2.'], h: [['Only one letter and the ending change.', 'Se schimbă doar o literă și terminația.'], ['j is the letter for bzip2.', 'j e litera pentru bzip2.']], ok: s => s.get(J('website.tar.bz2'))?.arc?.z === 'bzip2', y: ['Same command, different compressor. The exam asks for either.', 'Aceeași comandă, alt compresor. Examenul poate cere oricare.'] },
+  ] },
+  drill: { home: r => { const n = r.n = shuffle(r, ['photos', 'reports', 'music', 'keys']); r.z = pick(r, [['gz', 'gzip'], ['bz2', 'bzip2']]); return { [n[0]]: dir({ 'a.txt': file('a\n'), 'b.txt': file('b\n') }), [n[1]]: dir() }; }, tasks: r => { const [a, b] = r.n, [e, z] = r.z; return [
+    { m: [`Pack ${a} into ${a}.tar.${e}. Choose the right compressor.`, `Împachetează ${a} în ${a}.tar.${e}. Alege compresorul potrivit.`], ok: s => { const x = s.get(J(`${a}.tar.${e}`))?.arc; return x?.z === z && x.L.some(q => q.endsWith(a + '/b.txt')); } },
+    { m: ['List what is inside the archive.', 'Listează ce e în arhivă.'], ok: (s, l) => used(l, 'tar') && opt(l, 'tar', /t/) && l.text.includes(a + '/a.txt') },
+    { m: [`Unpack it into ${b}.`, `Despachetează-o în ${b}.`], ok: s => has(s, `${b}/${a}/a.txt`) },
+  ]; } } },
+];
+
+// The final test: checked only when the learner hands it in.
+const EXAM = { minutes: 20, home: r => { const L = LOG(r); r.log = L; return { 'server.log': file(L), 'web.conf': file('port=80\n'), 'deploy.sh': file('#!/bin/bash\necho "deployed"\n'), tmp1: dir({ 'x.txt': file('x') }), site: dir({ 'index.html': file('<h1>hi</h1>\n'), css: dir({ 'main.css': file('body{}\n') }) }), 'cache1.tmp': file('x'), 'cache2.tmp': file('x'), 'secret.key': file('k\n') }; }, tasks: [
+  { m: ['Create the folders backup/2027/january.', 'Creează folderele backup/2027/january.'], ok: s => isD(s, 'backup/2027/january') },
+  { m: ['Copy web.conf to web.conf.bak.', 'Copiază web.conf în web.conf.bak.'], ok: s => txt(s, 'web.conf.bak') === 'port=80\n' && has(s, 'web.conf') },
+  { m: ['Add the line mode=night at the end of web.conf. Keep the first line.', 'Adaugă rândul mode=night la sfârșitul lui web.conf. Păstrează primul rând.'], ok: s => /^port=80\nmode=night\s*$/.test(txt(s, 'web.conf') || '') },
+  { m: ['Delete all files ending in .tmp and the folder tmp1.', 'Șterge toate fișierele care se termină în .tmp și folderul tmp1.'], ok: s => !has(s, 'cache1.tmp') && !has(s, 'cache2.tmp') && !has(s, 'tmp1') && isD(s, 'site') },
+  { m: ['Save every line of server.log with ERROR, in capitals, into errors.txt.', 'Salvează în errors.txt toate rândurile din server.log cu ERROR, cu majuscule.'], ok: (s, r) => (txt(s, 'errors.txt') || '').trim() === r.log.split('\n').filter(x => /ERROR/.test(x)).join('\n') },
+  { m: ['Write the number of lines of server.log into count.txt. The file must start with the number.', 'Scrie în count.txt numărul de rânduri din server.log. Fișierul trebuie să înceapă cu numărul.'], ok: (s, r) => (txt(s, 'count.txt') || '').trim().split(/\s+/)[0] === '' + cnt(r.log, /./) },
+  { m: ['Save the last 3 lines of server.log into end.txt.', 'Salvează ultimele 3 rânduri din server.log în end.txt.'], ok: (s, r) => (txt(s, 'end.txt') || '').trim() === r.log.trim().split('\n').slice(-3).join('\n') },
+  { m: ['secret.key: only the owner may read and write. Nobody else.', 'secret.key: doar proprietarul citește și scrie. Nimeni altcineva.'], ok: s => s.get(J('secret.key'))?.m === 0o600 },
+  { m: ['Make deploy.sh runnable by its owner, and change nothing else about it.', 'Fă deploy.sh rulabil de proprietar, fără să schimbi altceva la el.'], ok: s => s.get(J('deploy.sh'))?.m === 0o744 },
+  { m: ['Make a soft link called live that points to the folder site.', 'Fă un link simbolic numit live care duce la folderul site.'], ok: s => s.get(J('live'), false)?.t === 'l' && s.get(J('live')) === s.get(J('site')) && isD(s, 'site') },
+  { m: ['Pack site into backup/site.tar.gz, compressed with gzip.', 'Împachetează site în backup/site.tar.gz, comprimat cu gzip.'], ok: s => { const a = s.get(J('backup/site.tar.gz'))?.arc; return a?.z === 'gzip' && a.L.some(x => /css\/main\.css$/.test(x)); } },
+  { m: ['Save the paths of all .css files under your home folder into css.txt.', 'Salvează în css.txt căile tuturor fișierelor .css din folderul tău.'], ok: s => /main\.css/.test(txt(s, 'css.txt') || '') && !/index|\.conf/.test(txt(s, 'css.txt')) },
+] };
+// Seeded random numbers, so that a drill is different each time but stable while you solve it.
+function rng(seed) { let a = seed >>> 0; const f = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; return f; }
+G.LESSONS = LESSONS; G.EXAM = EXAM; G.rng = rng;
+})(typeof window === 'undefined' ? globalThis : window);
+
+</script>
+<script>
+{
+const $ = q => document.querySelector(q), app = $('#app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let save = { lang: /^ro/i.test(navigator.language) ? 1 : 0, lab: {}, drill: {}, best: 0 };
+try { save = { ...save, ...JSON.parse(localStorage.getItem('mo-lab') || '{}') }; } catch {}
+const keep = () => { try { localStorage.setItem('mo-lab', JSON.stringify(save)); } catch {} };
+const T = p => esc(p[save.lang]);
+const W = {
+  title: ['Linux from zero', 'Linux de la zero'],
+  intro: ['You have never typed a command? Good. Mo works nights in the server room and shows you the first ones. You type them yourself, right here.', 'N-ai scris niciodată o comandă? Perfect. Mo lucrează noaptea în camera serverelor și ți le arată pe primele. Le scrii chiar tu, direct aici.'],
+  start: ['Start lesson 1', 'Începe lecția 1'], cont: ['Continue: ', 'Continuă: '], again: ['Take the final test', 'Dă testul final'],
+  list: ['Ten lessons, then one night alone', 'Zece lecții, apoi o noapte singur'], done: ['Done', 'Gata'], half: ['Repeat alone', 'Repetă singur'],
+  exam: ['The night shift', 'Tura de noapte'], examS: ['12 tasks, 20 minutes, no hints', '12 sarcini, 20 de minute, fără indicii'],
+  next: ['What comes after this part', 'Ce urmează după partea asta'],
+  nextP: ['This part covers most of the “essential tools” in the RHCSA® objectives for RHEL 10. The parts below follow the rest of the exam and are still being written.', 'Partea asta acoperă majoritatea „uneltelor de bază” din obiectivele RHCSA® pentru RHEL 10. Părțile de mai jos urmează restul examenului și sunt încă în lucru.'],
+  get: ['Download the lab (one file, works without internet)', 'Descarcă laboratorul (un singur fișier, merge fără internet)'],
+  legal: ['The terminal is a simulation: good for commands and habits. For vi, SSH, disks, SELinux and reboots you will need a real virtual machine. Unofficial study material by Memmos, not made or approved by Red Hat. RHCSA and Red Hat are trademarks of Red Hat, LLC. Your progress stays in this browser.', 'Terminalul e o simulare: bun pentru comenzi și reflexe. Pentru vi, SSH, discuri, SELinux și reporniri îți trebuie o mașină virtuală adevărată. Material neoficial, de Memmos, nerealizat și neaprobat de Red Hat. RHCSA și Red Hat sunt mărci ale Red Hat, LLC. Progresul rămâne în acest browser.'],
+  back: ['Lessons', 'Lecții'], s1: ['Read', 'Citește'], s2: ['Practise', 'Exersează'], s3: ['Alone', 'Singur'],
+  open: ['Open the terminal', 'Deschide terminalul'], hint: ['Hint', 'Indiciu'], hint2: ['Another hint', 'Încă un indiciu'], reset: ['Start over', 'Ia-o de la capăt'],
+  mis: ['Mission', 'Misiunea'], of: ['of', 'din'], alone: ['No hints this time. Different names, same skills.', 'De data asta fără indicii. Alte nume, aceleași lucruri.'],
+  toDrill: ['Now do it alone', 'Acum fă-o singur'], labDone: ['That was the guided part. Do it once more without hints and it will stay with you.', 'Asta a fost partea ghidată. Mai fă-o o dată, fără indicii, și îți rămâne în minte.'],
+  drillDone: ['You did it without help. Lesson finished.', 'Ai reușit fără ajutor. Lecție terminată.'], nextL: ['Next lesson', 'Lecția următoare'], round: ['Another round', 'Încă o rundă'], practise: ['Back to practice', 'Înapoi la exersat'],
+  hello: ['Type a command and press Enter. “clear” empties the screen.', 'Scrie o comandă și apasă Enter. „clear” golește ecranul.'], cmd: ['Command', 'Comanda'],
+  ex1: ['Mo went to look for the lamp. You are alone with the server.', 'Mo s-a dus după lampă. Ai rămas singur cu serverul.'], ex2: ['12 tasks in 20 minutes. No hints, and nobody tells you whether a task is right until you hand in. You may use man and --help, as in the real exam. Only the result counts, not the way you got there.', '12 sarcini în 20 de minute. Fără indicii, și nu afli dacă o sarcină e bună până nu predai. Ai voie cu man și --help, ca la examenul adevărat. Contează doar rezultatul, nu drumul.'],
+  exGo: ['Start the clock', 'Pornește ceasul'], hand: ['Hand in', 'Predă'], sure: ['Hand in now?', 'Predai acum?'], tasks: ['Your tasks', 'Sarcinile tale'], left: ['Time left', 'Timp rămas'],
+  right: ['Right', 'Corect'], wrong: ['Not yet', 'Încă nu'], pass: ['The server survived the night.', 'Serverul a supraviețuit nopții.'], fail: ['The server had a rough night. Repeat the lessons behind the missed tasks, then try again.', 'Serverul a avut o noapte grea. Repetă lecțiile din spatele sarcinilor ratate, apoi încearcă din nou.'], retry: ['New test', 'Test nou'], best: ['Best', 'Cel mai bun'],
+};
+const PARTS = [['Software: RPM and Flatpak', 'Programe: RPM și Flatpak'], ['Shell scripts', 'Scripturi shell'], ['Running systems, boot and logs', 'Sistemul în funcțiune, pornire și loguri'], ['Partitions and LVM', 'Partiții și LVM'], ['File systems, NFS and autofs', 'Sisteme de fișiere, NFS și autofs'], ['Services, cron and timers', 'Servicii, cron și timere'], ['Networking', 'Rețea'], ['Users, groups and sudo', 'Utilizatori, grupuri și sudo'], ['SELinux, firewall and SSH keys', 'SELinux, firewall și chei SSH']];
+
+// ---- Mo, drawn from the same shapes as in the videos
+const fuzz = (x, y, a, b, n, d, seed) => { const R = rng(seed); let p = ''; for (let i = 0; i < n; i++) { const t0 = 6.2832 * i / n, t1 = 6.2832 * (i + 1) / n, m = (t0 + t1) / 2 + .03, k = 1 + d * (.7 + .6 * R()), f = v => v.toFixed(1); if (!i) p = `M${f(x + a * Math.cos(t0))} ${f(y + b * Math.sin(t0))}`; p += `Q${f(x + a * k * Math.cos(m))} ${f(y + b * k * Math.sin(m))} ${f(x + a * Math.cos(t1))} ${f(y + b * Math.sin(t1))}`; } return p + 'Z'; };
+const ant = (() => { let s = '', q = i => { const u = i / 14; return [125 * u ** 1.3, -165 * u + 45 * u * u]; }; for (let i = 2; i < 15; i++) { const u = i / 14, l = 42 * Math.sin(Math.PI * Math.min(1, u * .86 + .14)) + 5, [x, y] = q(i); s += `M${x | 0} ${y | 0}l${l * .95 | 0} ${-l * .1 | 0}M${x | 0} ${y | 0}l${-l * .55 | 0} ${-l * .75 | 0}`; } return `<path d="${s}" stroke-width="8"/><path d="M${Array.from({ length: 15 }, (_, i) => q(i).map(v => v.toFixed(0)).join(' ')).join('L')}" stroke-width="11" fill="none"/>`; })();
+let uid = 0;
+const mo = (mood = 'calm', arms = '') => {
+  const id = 'e' + ++uid, L = { calm: .34, happy: .05, shock: 0, sad: .48 }[mood], drop = { calm: 7, happy: -4, shock: -10, sad: 36 }[mood], pr = mood === 'shock' ? 19 : 33;
+  const eye = s => `<g transform="translate(${s * 74} -4)"><circle r="67" cy="9" fill="#d2a878"/><circle r="60" fill="#fffaf0"/><g clip-path="url(#${id})"><g transform="translate(${-s * 7} ${mood === 'sad' ? 14 : 2})"><circle r="43" fill="#ffb84d"/><circle r="${pr}" fill="#241a3a"/><circle cx="-13" cy="-15" r="11" fill="#fff"/><circle cx="12" cy="13" r="5" fill="#fff"/></g><g transform="rotate(${s * (mood === 'sad' ? 11 : 3)})"><rect x="-90" y="-90" width="180" height="${30 + 120 * L}" fill="#dcb584"/>${L > .1 ? `<rect x="-90" y="${-67 + 120 * L}" width="180" height="7" fill="#8a4530"/>` : ''}</g><rect class="lid" x="-70" y="-62" width="140" height="126" fill="#dcb584"/></g></g>`;
+  const wing = `<path d="M40 110C150 20 330 30 372 150C390 250 330 420 250 470H40Z" fill="#8a4530"/><path d="M40 112C146 30 310 40 348 152C364 246 308 410 234 462H40Z" fill="#c9764a"/><path d="M322 70C270 180 306 270 226 462" stroke="#f0cf9a" stroke-width="20" fill="none"/><circle cx="205" cy="170" r="46" fill="#f0cf9a"/><circle cx="205" cy="170" r="33" fill="#3a2140"/><circle cx="205" cy="170" r="15" fill="#ffb84d"/>`;
+  const mouth = { calm: '<path d="M-24 82Q0 86 24 82"/>', happy: '<path d="M-28 76Q0 108 28 76"/>', shock: '<ellipse cy="90" rx="19" ry="24" fill="#4a2436"/>', sad: '<path d="M-24 92Q0 72 24 92"/>' }[mood];
+  return `<defs><clipPath id="${id}"><circle r="60"/></clipPath></defs><g>${wing}</g><g transform="scale(-1 1)">${wing}</g><path d="${fuzz(0, 300, 135, 190, 34, .07, 2)}" fill="#d99a63"/><path d="${fuzz(0, 330, 110, 60, 24, .05, 1)}" fill="#c58850"/><path d="M-85 150L0 255L85 150" stroke="#5b6fd0" stroke-width="11" fill="none"/><path d="${fuzz(0, 150, 172, 62, 36, .1, 5)}" fill="#e9cfa0"/><path d="${fuzz(0, 132, 160, 58, 34, .1, 6)}" fill="#fff3dc"/><g transform="translate(0 238) rotate(3)"><rect x="-52" width="104" height="68" rx="10" fill="#f7f4ff"/><rect x="-52" y="14" width="104" height="6" fill="#5b6fd0"/><text y="54" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="30" fill="#241a3a">mo</text></g><g stroke="#8a4530" stroke-linecap="round"><g transform="translate(58 -105) rotate(${drop})">${ant}</g><g transform="translate(-58 -105) scale(-1 1) rotate(${drop})">${ant}</g></g><path d="${fuzz(0, 0, 168, 140, 44, .06, 9)}" fill="#f3ddb4"/><path d="${fuzz(0, -108, 62, 30, 16, .22, 3)}" fill="#fff3dc"/><ellipse cx="112" cy="62" rx="30" ry="18" fill="#f0a27a" opacity=".6"/><ellipse cx="-112" cy="62" rx="30" ry="18" fill="#f0a27a" opacity=".6"/>${eye(-1)}${eye(1)}<g stroke="#4a2436" stroke-width="8" stroke-linecap="round" fill="none">${mouth}</g>${arms}`;
+};
+const face = (m, hop) => `<svg class="mo${hop ? ' hop' : ''}" viewBox="-205 -275 410 500" role="img" aria-label="Mo">${mo(m)}</svg>`;
+const scene = () => { const R = rng(4); let s = ''; for (const x of [-30, 200, 520, 750]) { s += `<rect x="${x}" y="24" width="206" height="700" rx="12" fill="#15122b"/>`; for (let j = 0; j < 11; j++) { const y = 44 + j * 52; s += `<rect x="${x + 14}" y="${y}" width="178" height="42" rx="6" fill="${j % 4 ? '#2b2550' : '#352e63'}"/><path d="M${x + 30} ${y + 13}v16m12-16v16m12-16v16m12-16v16m12-16v16" stroke="#15122b" stroke-width="6"/>`; for (let k = 0; k < 3; k++) s += `<circle cx="${x + 142 + k * 16}" cy="${y + 21}" r="4.5" fill="${R() < .3 ? '#4a4378' : R() < .7 ? '#7fe0b0' : '#ffb84d'}"/>`; } }
+  const arm = '<g stroke="#a85c3a" stroke-width="40" stroke-linecap="round" fill="none"><path d="M-128 200C-215 260-165 380-95 352"/><path d="M128 200C215 260 165 380 95 352"/></g><circle cx="-95" cy="352" r="29" fill="#fff3dc"/><circle cx="95" cy="352" r="29" fill="#fff3dc"/>';
+  return `<svg class="scene" viewBox="0 0 920 610" role="img" aria-label="${save.lang ? 'Mo, o molie obosită, la birou, noaptea, între servere' : 'Mo, a tired moth, at a desk between server racks at night'}"><defs><radialGradient id="glow"><stop stop-color="#ffb84d" stop-opacity=".55"/><stop offset="1" stop-color="#ffb84d" stop-opacity="0"/></radialGradient></defs>${s}<circle cx="720" cy="330" r="330" fill="url(#glow)"/><g transform="translate(440 285) scale(.86)">${mo('calm')}</g><rect y="556" width="920" height="60" fill="#4d2f3f"/><rect y="556" width="920" height="9" fill="#7a4a50"/><rect x="290" y="574" width="300" height="30" rx="8" fill="#241a3a"/><path d="M304 584h272M304 594h272" stroke="#6a5f9a" stroke-width="6" stroke-dasharray="20 5"/><g transform="translate(440 285) scale(.86)">${arm}</g><g transform="translate(110 478)"><circle cx="-2" cy="52" r="26" fill="none" stroke="#5b6fd0" stroke-width="13"/><rect width="100" height="106" rx="14" fill="#5b6fd0"/><ellipse cx="50" cy="6" rx="48" ry="11" fill="#2b1a22"/><text x="50" y="70" text-anchor="middle" font-family="JetBrains Mono,monospace" font-weight="700" font-size="30" fill="#fff">#!</text></g><ellipse cx="800" cy="578" rx="70" ry="15" fill="#15122b"/><path d="M800 574L836 424L766 306" stroke="#15122b" stroke-width="15" fill="none" stroke-linejoin="round"/><circle cx="836" cy="424" r="14" fill="#ffb84d"/><g transform="translate(766 300) rotate(30)"><ellipse cy="68" rx="42" ry="34" fill="#fff0c4"/><path d="M-26-14Q0-30 26-14L70 66H-70Z" fill="#e2583e"/></g></svg>`; };
+
+// ---- views
+let clock = 0;
+const view = html => { clearInterval(clock); app.innerHTML = html; scrollTo(0, 0); };
+const go = h => { if (location.hash === '#' + h || (!h && !location.hash)) route(); else location.hash = h; };
+const langs = () => `<div class="lang" role="group" aria-label="Language">${['EN', 'RO'].map((l, i) => `<button data-lang="${i}" aria-pressed="${save.lang === i}">${l}</button>`).join('')}</div>`;
+function home() {
+  const n = LESSONS.findIndex(l => !save.drill[l.id]), any = Object.keys(save.lab).length + Object.keys(save.drill).length;
+  view(`<div class="herow"><div class="in"><div class="top"><b>Mo’s lab</b>${langs()}</div><section class="hero"><div class="say"><h1>${T(W.title)}</h1><p>${T(W.intro)}</p><button class="go" data-go="${n < 0 ? 'night-shift' : LESSONS[n].id}">${n < 0 ? T(W.again) : any ? T(W.cont) + T(LESSONS[n].t) : T(W.start)}</button></div>${scene()}</section></div></div>
+  <section class="list"><div class="in"><h2>${T(W.list)}</h2><ul class="rows">${LESSONS.map((l, i) => `<li><button data-go="${l.id}" class="${save.drill[l.id] ? 'done' : ''}"><i>${i + 1}</i><span>${T(l.t)}<small>${T(l.s)}</small></span><em>${save.drill[l.id] ? T(W.done) : save.lab[l.id] ? T(W.half) : ''}</em></button></li>`).join('')}<li><button data-go="night-shift" class="exam"><i>?</i><span>${T(W.exam)}<small>${T(W.examS)}</small></span><em>${save.best ? T(W.best) + ' ' + save.best + '/12' : ''}</em></button></li></ul></div></section>
+  <section class="next"><div class="in"><h2>${T(W.next)}</h2><p>${T(W.nextP)}</p><ul>${PARTS.map(p => `<li>${T(p)}</li>`).join('')}</ul><small>${T(W.legal)}</small></div></section>`);
+}
+const bar = (t, p, l) => `<header class="bar"><button data-go="">‹ ${T(W.back)}</button><h1>${t}</h1></header>${p === undefined ? '' : `<div class="steps">${['s1', 's2', 's3'].map((s, i) => `<span class="${i === p ? 'on' : ''} ${i < p || (i === 1 && save.lab[l.id]) || (i === 2 && save.drill[l.id]) ? 'ok' : ''}">${T(W[s])}</span>`).join('')}</div>`}`;
+function read(l) {
+  redraw = () => read(l);
+  view(`${bar(T(l.t), 0, l)}<div class="in read">${l.read.map(([h, p, c]) => `<section><h2>${T(h)}</h2><p>${T(p)}</p>${c ? `<pre>${esc(c)}</pre>` : ''}</section>`).join('')}<button class="go" id="open">${T(W.open)}</button></div>`);
+  $('#open').onclick = () => stage(l, 'lab');
+}
+let redraw = home, sh, onRun;
+const KEYS = ['Tab', '↑', '~', '/', '-', '.', '|', '>', '*', '"', '$', '&'];
+const termHTML = () => `<div class="termbox"><div class="term" id="term"><div id="out" role="log" aria-live="polite"></div><form class="line" id="f"><label for="cmd" id="ps"></label><input id="cmd" aria-label="${T(W.cmd)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send"></form></div><div class="keys">${KEYS.map(k => `<button type="button" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div></div>`;
+function print(s, c = '') { const d = document.createElement('div'); d.className = c; d.textContent = s || ' '; $('#out').append(d); const t = $('#term'); t.scrollTop = t.scrollHeight; }
+function wire() {
+  const inp = $('#cmd'), term = $('#term'); let at = sh.hist.length;
+  const ps = () => { $('#ps').textContent = sh.prompt(); }; ps(); print(W.hello[save.lang], 's');
+  const old = d => { at = Math.max(0, Math.min(sh.hist.length, at + d)); inp.value = sh.hist[at] || ''; };
+  const tab = () => { const r = sh.complete(inp.value); if (r.line === inp.value && r.list.length) { print(sh.prompt() + inp.value, 'p'); print(r.list.join('  ')); } inp.value = r.line; };
+  $('#f').onsubmit = e => {
+    e.preventDefault(); const v = inp.value.replace(/[“”„]/g, '"').replace(/[‘’]/g, "'").replace(/—/g, '--').replace(/–/g, '-').replace(/\u00a0/g, ' ');
+    print(sh.prompt() + v, 'p'); inp.value = ''; const r = sh.run(v); at = sh.hist.length; if (r.clear) $('#out').textContent = '';
+    r.out.slice(0, 400).forEach(o => print(o.s, o.e ? 'e' : '')); ps(); if (v.trim()) onRun(r); term.scrollTop = term.scrollHeight;
+  };
+  inp.onkeydown = e => { if (e.key === 'Tab' && !e.shiftKey && inp.value) { e.preventDefault(); tab(); } else if (e.key === 'ArrowUp') { e.preventDefault(); old(-1); } else if (e.key === 'ArrowDown') { e.preventDefault(); old(1); } else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); $('#out').textContent = ''; } else if (e.key === 'c' && e.ctrlKey && inp.selectionStart === inp.selectionEnd) { e.preventDefault(); print(sh.prompt() + inp.value + '^C', 'p'); inp.value = ''; } };
+  term.onclick = () => { if (!String(getSelection())) inp.focus({ preventScroll: true }); };
+  document.querySelectorAll('.keys button').forEach(b => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => { const k = b.dataset.k; if (k === 'Tab') tab(); else if (k === '↑') old(-1); else inp.setRangeText(k, inp.selectionStart, inp.selectionEnd, 'end'); inp.focus({ preventScroll: true }); }; });
+  if (matchMedia('(pointer:fine)').matches) inp.focus({ preventScroll: true });
+}
+function stage(l, kind) {
+  const r = rng(Date.now() % 1e9), lab = kind === 'lab', src = l[kind]; sh = new Shell(src.home(r)); const tasks = src.tasks(r); let i = 0, hint = 0, yes = lab ? '' : W.alone[save.lang], mood = 'calm', slips = 0;
+  view(`<div class="lab">${bar(T(l.t), lab ? 1 : 2, l)}<div class="work"><section class="task" id="task" aria-live="polite"></section>${termHTML()}</div></div>`);
+  const draw = hop => {
+    const end = i >= tasks.length, t = tasks[i], k = LESSONS.indexOf(l);
+    $('#task').innerHTML = `${face(mood, hop)}<div>${yes ? `<p class="yes">${esc(yes)}</p>` : ''}${end ? `<p class="m">${T(lab ? W.labDone : W.drillDone)}</p>` : `<p class="n">${T(W.mis)} ${i + 1} ${T(W.of)} ${tasks.length}</p><p class="m">${T(t.m)}</p>${lab ? t.h.slice(0, hint).map(h => `<p class="hint">${T(h)}</p>`).join('') : ''}`}<div class="acts">${end ? (lab ? `<button class="go" id="a">${T(W.toDrill)}</button>` : `<button class="go" id="a">${T(k + 1 < LESSONS.length ? W.nextL : W.exam)}</button><button id="b">${T(W.round)}</button>`) : `${lab && hint < 2 ? `<button id="h">${T(hint ? W.hint2 : W.hint)}</button>` : ''}${lab ? '' : `<button id="p">${T(W.practise)}</button>`}<button id="x">${T(W.reset)}</button>`}</div></div>`;
+    $('#task').scrollTop = 0; const on = (q, f) => { const e = $(q); if (e) e.onclick = f; };
+    on('#h', () => { hint++; draw(); $('#cmd').focus({ preventScroll: true }); }); on('#x', () => stage(l, kind)); on('#p', () => stage(l, 'lab')); on('#b', () => stage(l, 'drill'));
+    on('#a', () => lab ? stage(l, 'drill') : go(k + 1 < LESSONS.length ? LESSONS[k + 1].id : 'night-shift'));
+  };
+  redraw = draw;
+  onRun = res => {
+    const t = tasks[i]; if (!t) return;
+    if (t.ok(sh, res)) { yes = lab ? t.y[save.lang] : ''; print('✓ ' + W.right[save.lang], 'ok'); i++; hint = 0; slips = 0; mood = 'happy'; if (i >= tasks.length) { save[kind][l.id] = 1; keep(); } draw(true); }
+    else if (res.code && res.out.some(o => o.e)) { slips++; mood = slips > 2 ? 'sad' : 'shock'; draw(); } else if (mood !== 'calm') { mood = 'calm'; draw(); }
+  };
+  draw(); wire();
+}
+function examIntro() { redraw = examIntro; view(`${bar(T(W.exam))}<div class="in res"><div class="big">${face('sad')}<h2>${T(W.ex1)}</h2></div><p>${T(W.ex2)}</p><button class="go" id="s" style="justify-self:start">${T(W.exGo)}</button></div>`); $('#s').onclick = exam; }
+function exam() {
+  const r = rng(Date.now() % 1e9); sh = new Shell(EXAM.home(r)); const end = Date.now() + EXAM.minutes * 6e4; onRun = () => {};
+  view(`<div class="lab">${bar(T(W.exam))}<div class="work"><section class="sheet"><div class="r"><time id="t" aria-label="${T(W.left)}"></time><button class="go" id="hand">${T(W.hand)}</button></div><ol>${EXAM.tasks.map(t => `<li>${T(t.m)}</li>`).join('')}</ol></section>${termHTML()}</div></div>`);
+  wire(); redraw = () => {}; let sure = 0;
+  const fin = () => { const ok = EXAM.tasks.map(t => { try { return !!t.ok(sh, r); } catch { return false; } }), n = ok.filter(Boolean).length; save.best = Math.max(save.best, n); keep(); result(ok, n); };
+  const tick = () => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)); $('#t').textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; if (!s) fin(); }; tick(); clock = setInterval(tick, 500);
+  $('#hand').onclick = e => { if (sure) fin(); else { sure = 1; e.target.textContent = W.sure[save.lang]; setTimeout(() => { sure = 0; if (e.target.isConnected) e.target.textContent = W.hand[save.lang]; }, 4000); } };
+}
+function result(ok, n) { redraw = () => result(ok, n); const pass = n >= 9; view(`${bar(T(W.exam))}<div class="in res"><div class="big">${face(pass ? 'happy' : 'sad', pass)}<div><b>${n} ${T(W.of)} ${ok.length}</b>${T(pass ? W.pass : W.fail)}</div></div><ul>${EXAM.tasks.map((t, i) => `<li class="${ok[i] ? '' : 'no'}"><b>${T(ok[i] ? W.right : W.wrong)}</b><span>${T(t.m)}</span></li>`).join('')}</ul><div class="acts"><button class="go" id="s">${T(W.retry)}</button><button data-go="">${T(W.back)}</button></div></div>`); $('#s').onclick = examIntro; }
+function route() { const h = location.hash.slice(1), l = LESSONS.find(x => x.id === h); if (l) read(l); else if (h === 'night-shift') examIntro(); else { redraw = home; home(); } }
+document.addEventListener('click', e => { const b = e.target.closest('[data-go],[data-lang]'); if (!b) return; if (b.dataset.lang) { save.lang = +b.dataset.lang; keep(); document.documentElement.lang = save.lang ? 'ro' : 'en'; redraw(); } else go(b.dataset.go); });
+addEventListener('hashchange', route);
+const vv = window.visualViewport, fit = () => document.documentElement.style.setProperty('--vh', (vv ? vv.height : innerHeight) + 'px'); fit(); (vv || window).addEventListener('resize', fit);
+document.documentElement.lang = save.lang ? 'ro' : 'en';
+route();
+}
+</script>
+</body></html>
