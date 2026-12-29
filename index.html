@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Linux from zero lab</title>
-<meta name="claude:search" content="An interactive Linux course for complete beginners, with a simulated terminal in the page. The learner reads a short lesson, types real commands to solve missions, repeats them without hints, and takes a timed final test. Ten lessons cover shell basics, files, permissions, links and archives, in English and Romanian. Night-time server room look with Mo, a tired moth who works as a system administrator. Unofficial RHCSA practice lab, command line trainer.">
+<meta name="claude:search" content="An interactive Linux course for complete beginners, with a simulated terminal in the page. The learner reads a short lesson, types real commands to solve missions, repeats them without hints, and takes a timed final test. 26 lessons cover the shell, files, permissions, vi, scripts, dnf, users, boot rescue, systemd, disks, LVM, NFS, networking, firewall, SSH and SELinux on a simulated server that can be restarted, in English and Romanian. Night-time server room look with Mo, a tired moth who works as a system administrator. Unofficial RHCSA practice lab, command line trainer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Poppins:wght@400;500;600;700&display=swap">
 <style>
@@ -38,9 +38,15 @@ pre{margin:0;overflow-x:auto;font:500 14.5px/1.6 var(--mono)}
 .rows i{font:700 17px var(--mono);width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:#5f3c4e;color:var(--cream)}
 .rows small{display:block;font:500 13px/1.4 var(--mono);color:#dcbfc6;margin-top:3px}.rows em{font:600 13px Poppins;color:var(--mint)}
 .rows .done i{background:var(--mint);color:#12301f}.rows .exam{background:var(--lamp);color:#241a3a}.rows .exam small{color:#5a3a10;font-family:Poppins}.rows .exam i{background:#241a3a;color:var(--lamp)}.rows .exam em{color:#241a3a}
+.two{background:#3b2a4a;padding-top:36px}.two p{max-width:66ch;color:#ddcfe6;margin:-4px 0 18px}.two .rows button:not(.exam){background:#2a1d38}.two .rows button:not(.done,.exam) i{background:#4c3a63}.two button:not(.exam) small{color:#cbb8d8}
 .next{background:var(--deep);padding-block:32px 48px}.next p{max-width:66ch;color:var(--soft)}.next ul{margin:16px 0 22px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:2px 28px}.next li{padding:9px 0;border-bottom:1px solid #2f2a52}.next small{display:block;font-size:14px;color:var(--soft);max-width:75ch;margin-top:14px}
 @media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr);gap:0}.hero .say{padding-block:14px 6px;gap:12px}.hero p{font-size:16px}.scene{width:calc(100% + 32px);margin-inline:-16px}}
 .dl{display:inline-flex;align-items:center;min-height:48px;padding:10px 18px;border-radius:12px;background:var(--lamp);color:#241a3a;font-weight:600;text-decoration:none}
+/* editor */
+.vi{flex:1;min-height:0;display:flex;flex-direction:column;background:#0e0c19;position:relative}.vi .vt{flex:1;min-height:60px;overflow:auto;padding:12px max(12px,2vw);font:500 15px/1.55 var(--mono);cursor:text}.vi .vt div{white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.55em}.vi .vt b{background:var(--lamp);color:#12101f;font-weight:500}.vi .vt .t{color:#4a4378}
+.vi .vs{padding:7px max(12px,2vw);background:#2b2550;font:700 14px/1.4 var(--mono);display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;min-height:34px}.vi .vs small{font:500 13px/1.5 Poppins,sans-serif;color:var(--soft)}.vi textarea{position:absolute;left:0;bottom:50px;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;resize:none}
+.line input.sec{color:transparent}
+@media(min-width:900px){.vi .vt{font-size:16px;padding:20px}}
 /* lesson */
 .bar{display:flex;align-items:center;gap:10px;padding:8px max(12px,2vw);background:var(--deep)}
 .bar h1{font-size:17px;flex:1;font-weight:600}.bar button{padding:8px 14px;font-size:15px}
@@ -58,13 +64,19 @@ pre{margin:0;overflow-x:auto;font:500 14.5px/1.6 var(--mono)}
 .keys{display:flex;gap:5px;padding:6px 8px;background:var(--deep);overflow-x:auto}.keys button{flex:1 0 auto;min-width:40px;padding:6px 9px;font:700 15px var(--mono);border-radius:9px}
 .sheet{padding:10px max(12px,2vw) 12px;background:#352c5c;max-height:46%;overflow-y:auto}.sheet ol{margin:8px 0 0;padding-left:28px;display:grid;gap:7px;font-size:15.5px}.sheet li::marker{color:var(--lamp);font-weight:700}
 .sheet .r{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.sheet time{font:700 20px var(--mono);color:var(--lamp);flex:1}
-.res{padding-block:26px 48px;display:grid;gap:18px;max-width:760px}.res .big{display:grid;grid-template-columns:120px minmax(0,1fr);gap:18px;align-items:center}.res .big b{display:block;font-size:44px;line-height:1.1}.res ul{list-style:none;margin:0;padding:0}.res li{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.res li b{color:var(--mint)}.res li.no b{color:var(--red)}
+.res{padding-block:26px 48px;display:grid;gap:18px;max-width:760px}.res .big{display:grid;grid-template-columns:120px minmax(0,1fr);gap:18px;align-items:center}.res .big b{display:block;font-size:44px;line-height:1.1}.res pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#ffb3aa}.res ul{list-style:none;margin:0;padding:0}.res li{display:grid;grid-template-columns:88px minmax(0,1fr);gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.res li b{color:var(--mint)}.res li.no b{color:var(--red)}
 @media(min-width:900px){.work{flex-direction:row}.task{width:380px;max-height:none;grid-template-columns:minmax(0,1fr);align-content:start;padding:22px}.task .mo{width:210px;margin:auto;grid-row:auto}.sheet{width:420px;max-height:none;padding:20px}.termbox{flex:1}.term{font-size:16px;padding:20px}}
 .termbox{flex:1;min-height:0;display:flex;flex-direction:column}
 @media(max-height:560px) and (max-width:899px){.steps{display:none}.bar{padding-block:3px}.task{grid-template-columns:48px minmax(0,1fr);padding-block:6px}.task .mo{width:48px}.task .m{font-size:15.5px}.task .yes{display:none}.acts{margin-top:6px}}
 </style>
 <script src="shell.js"></script>
 <script src="lessons.js"></script>
+<script src="bash.js"></script>
+<script src="system.js"></script>
+<script src="cmds1.js"></script>
+<script src="cmds2.js"></script>
+<script src="lessons2.js"></script>
+<script src="lessons3.js"></script>
 <script>
 {
 const $ = q => document.querySelector(q), app = $('#app');
@@ -77,23 +89,26 @@ const W = {
   title: ['Linux from zero', 'Linux de la zero'],
   intro: ['You have never typed a command? Good. Mo works nights in the server room and shows you the first ones. You type them yourself, right here.', 'N-ai scris niciodată o comandă? Perfect. Mo lucrează noaptea în camera serverelor și ți le arată pe primele. Le scrii chiar tu, direct aici.'],
   start: ['Start lesson 1', 'Începe lecția 1'], cont: ['Continue: ', 'Continuă: '], again: ['Take the final test', 'Dă testul final'],
-  list: ['Ten lessons, then one night alone', 'Zece lecții, apoi o noapte singur'], done: ['Done', 'Gata'], half: ['Repeat alone', 'Repetă singur'],
+  list: ['Part 1: ten lessons, then one night alone', 'Partea 1: zece lecții, apoi o noapte singur'], list2: ['Part 2: your own server', 'Partea 2: serverul tău'], list2P: ['A whole simulated server that you may break: vi, disks, network, SELinux, even the restart. The number after the name is the chapter in the book.', 'Un server întreg, simulat, pe care ai voie să-l strici: vi, discuri, rețea, SELinux, chiar și repornirea. Numărul de după nume e capitolul din carte.'], ch: ['chapter', 'capitolul'], done: ['Done', 'Gata'], half: ['Repeat alone', 'Repetă singur'],
   exam: ['The night shift', 'Tura de noapte'], examS: ['12 tasks, 20 minutes, no hints', '12 sarcini, 20 de minute, fără indicii'],
-  next: ['What comes after this part', 'Ce urmează după partea asta'],
-  nextP: ['This part covers most of the “essential tools” in the RHCSA® objectives for RHEL 10. The parts below follow the rest of the exam and are still being written.', 'Partea asta acoperă majoritatea „uneltelor de bază” din obiectivele RHCSA® pentru RHEL 10. Părțile de mai jos urmează restul examenului și sunt încă în lucru.'],
+  exam2: ['The long night', 'Noaptea cea lungă'], exam2S: ['15 tasks, 90 minutes, checked after a restart', '15 sarcini, 90 de minute, verificate după o repornire'],
+  next: ['Take the lab with you', 'Ia laboratorul cu tine'],
   get: ['Download the lab (one file, works without internet)', 'Descarcă laboratorul (un singur fișier, merge fără internet)'],
-  legal: ['The terminal is a simulation: good for commands and habits. For vi, SSH, disks, SELinux and reboots you will need a real virtual machine. Unofficial study material by Memmos, not made or approved by Red Hat. RHCSA and Red Hat are trademarks of Red Hat, LLC. Your progress stays in this browser.', 'Terminalul e o simulare: bun pentru comenzi și reflexe. Pentru vi, SSH, discuri, SELinux și reporniri îți trebuie o mașină virtuală adevărată. Material neoficial, de Memmos, nerealizat și neaprobat de Red Hat. RHCSA și Red Hat sunt mărci ale Red Hat, LLC. Progresul rămâne în acest browser.'],
+  legal: ['The terminal is a simulation: good for commands and habits. Before the real exam, do everything once more on a real virtual machine, as the book shows. Unofficial study material by Memmos, not made or approved by Red Hat. RHCSA and Red Hat are trademarks of Red Hat, LLC. Your progress stays in this browser.', 'Terminalul e o simulare: bun pentru comenzi și reflexe. Înainte de examenul adevărat, mai fă totul o dată pe o mașină virtuală adevărată, așa cum arată cartea. Material neoficial, de Memmos, nerealizat și neaprobat de Red Hat. RHCSA și Red Hat sunt mărci ale Red Hat, LLC. Progresul rămâne în acest browser.'],
   back: ['Lessons', 'Lecții'], s1: ['Read', 'Citește'], s2: ['Practise', 'Exersează'], s3: ['Alone', 'Singur'],
   open: ['Open the terminal', 'Deschide terminalul'], hint: ['Hint', 'Indiciu'], hint2: ['Another hint', 'Încă un indiciu'], reset: ['Start over', 'Ia-o de la capăt'],
   mis: ['Mission', 'Misiunea'], of: ['of', 'din'], alone: ['No hints this time. Different names, same skills.', 'De data asta fără indicii. Alte nume, aceleași lucruri.'],
   toDrill: ['Now do it alone', 'Acum fă-o singur'], labDone: ['That was the guided part. Do it once more without hints and it will stay with you.', 'Asta a fost partea ghidată. Mai fă-o o dată, fără indicii, și îți rămâne în minte.'],
   drillDone: ['You did it without help. Lesson finished.', 'Ai reușit fără ajutor. Lecție terminată.'], nextL: ['Next lesson', 'Lecția următoare'], round: ['Another round', 'Încă o rundă'], practise: ['Back to practice', 'Înapoi la exersat'],
+  hello2: ['This is a simulated server. You may break it. If a question has an answer in brackets, Enter accepts it.', 'Ăsta e un server simulat. Ai voie să-l strici. Dacă o întrebare are un răspuns în paranteze, Enter îl acceptă.'], hid: ['(what you type stays hidden)', '(ce scrii nu se vede)'],
+  vi: ['i: write · Esc: stop writing · :wq save and leave · :q! leave without saving', 'i: scrii · Esc: nu mai scrii · :wq salvezi și ieși · :q! ieși fără să salvezi'], ed: ['Editor', 'Editor'],
   hello: ['Type a command and press Enter. “clear” empties the screen.', 'Scrie o comandă și apasă Enter. „clear” golește ecranul.'], cmd: ['Command', 'Comanda'],
   ex1: ['Mo went to look for the lamp. You are alone with the server.', 'Mo s-a dus după lampă. Ai rămas singur cu serverul.'], ex2: ['12 tasks in 20 minutes. No hints, and nobody tells you whether a task is right until you hand in. You may use man and --help, as in the real exam. Only the result counts, not the way you got there.', '12 sarcini în 20 de minute. Fără indicii, și nu afli dacă o sarcină e bună până nu predai. Ai voie cu man și --help, ca la examenul adevărat. Contează doar rezultatul, nu drumul.'],
+  lx1: ['Mo has gone home. The server is yours until morning.', 'Mo a plecat acasă. Serverul e al tău până dimineață.'], lx2: ['15 tasks in 90 minutes, over the whole book. Nobody knows the root password, so begin there: the machine shows the GRUB menu when you restart it. When you hand in, the server is restarted and only what is still there counts. If it does not start, nothing counts. man and --help are allowed.', '15 sarcini în 90 de minute, din toată cartea. Nimeni nu știe parola lui root, deci începe de acolo: la repornire, calculatorul îți arată meniul GRUB. Când predai, serverul e repornit și contează doar ce a rămas. Dacă nu pornește, nu contează nimic. Ai voie cu man și --help.'], dead: ['The server did not start again. In the real exam that means zero points. Read what it said, then try once more: mount -a before every restart.', 'Serverul nu a mai pornit. La examenul adevărat asta înseamnă zero puncte. Citește ce a spus, apoi mai încearcă: mount -a înainte de fiecare repornire.'], part2: ['On to part 2', 'Mergi la partea 2'],
   exGo: ['Start the clock', 'Pornește ceasul'], hand: ['Hand in', 'Predă'], sure: ['Hand in now?', 'Predai acum?'], tasks: ['Your tasks', 'Sarcinile tale'], left: ['Time left', 'Timp rămas'],
   right: ['Right', 'Corect'], wrong: ['Not yet', 'Încă nu'], pass: ['The server survived the night.', 'Serverul a supraviețuit nopții.'], fail: ['The server had a rough night. Repeat the lessons behind the missed tasks, then try again.', 'Serverul a avut o noapte grea. Repetă lecțiile din spatele sarcinilor ratate, apoi încearcă din nou.'], retry: ['New test', 'Test nou'], best: ['Best', 'Cel mai bun'],
 };
-const PARTS = [['Software: RPM and Flatpak', 'Programe: RPM și Flatpak'], ['Shell scripts', 'Scripturi shell'], ['Running systems, boot and logs', 'Sistemul în funcțiune, pornire și loguri'], ['Partitions and LVM', 'Partiții și LVM'], ['File systems, NFS and autofs', 'Sisteme de fișiere, NFS și autofs'], ['Services, cron and timers', 'Servicii, cron și timere'], ['Networking', 'Rețea'], ['Users, groups and sudo', 'Utilizatori, grupuri și sudo'], ['SELinux, firewall and SSH keys', 'SELinux, firewall și chei SSH']];
+const ROW = (l, i) => `<li><button data-go="${l.id}" class="${save.drill[l.id] ? 'done' : ''}"><i>${i + 1}</i><span>${T(l.t)}<small>${T(l.s)}${l.ch ? ` · ${T(W.ch)} ${l.ch}` : ''}</small></span><em>${save.drill[l.id] ? T(W.done) : save.lab[l.id] ? T(W.half) : ''}</em></button></li>`, XROW = (id, t, d, b, n) => `<li><button data-go="${id}" class="exam"><i>?</i><span>${T(t)}<small>${T(d)}</small></span><em>${b ? T(W.best) + ' ' + b + '/' + n : ''}</em></button></li>`;
 
 // ---- Mo, drawn from the same shapes as in the videos
 const fuzz = (x, y, a, b, n, d, seed) => { const R = rng(seed); let p = ''; for (let i = 0; i < n; i++) { const t0 = 6.2832 * i / n, t1 = 6.2832 * (i + 1) / n, m = (t0 + t1) / 2 + .03, k = 1 + d * (.7 + .6 * R()), f = v => v.toFixed(1); if (!i) p = `M${f(x + a * Math.cos(t0))} ${f(y + b * Math.sin(t0))}`; p += `Q${f(x + a * k * Math.cos(m))} ${f(y + b * k * Math.sin(m))} ${f(x + a * Math.cos(t1))} ${f(y + b * Math.sin(t1))}`; } return p + 'Z'; };
@@ -118,9 +133,10 @@ const go = h => { if (location.hash === '#' + h || (!h && !location.hash)) route
 const langs = () => `<div class="lang" role="group" aria-label="Language">${['EN', 'RO'].map((l, i) => `<button data-lang="${i}" aria-pressed="${save.lang === i}">${l}</button>`).join('')}</div>`;
 function home() {
   const n = LESSONS.findIndex(l => !save.drill[l.id]), any = Object.keys(save.lab).length + Object.keys(save.drill).length;
-  view(`<div class="herow"><div class="in"><div class="top"><b>Mo’s lab</b>${langs()}</div><section class="hero"><div class="say"><h1>${T(W.title)}</h1><p>${T(W.intro)}</p><button class="go" data-go="${n < 0 ? 'night-shift' : LESSONS[n].id}">${n < 0 ? T(W.again) : any ? T(W.cont) + T(LESSONS[n].t) : T(W.start)}</button></div>${scene()}</section></div></div>
-  <section class="list"><div class="in"><h2>${T(W.list)}</h2><ul class="rows">${LESSONS.map((l, i) => `<li><button data-go="${l.id}" class="${save.drill[l.id] ? 'done' : ''}"><i>${i + 1}</i><span>${T(l.t)}<small>${T(l.s)}</small></span><em>${save.drill[l.id] ? T(W.done) : save.lab[l.id] ? T(W.half) : ''}</em></button></li>`).join('')}<li><button data-go="night-shift" class="exam"><i>?</i><span>${T(W.exam)}<small>${T(W.examS)}</small></span><em>${save.best ? T(W.best) + ' ' + save.best + '/12' : ''}</em></button></li></ul></div></section>
-  <section class="next"><div class="in"><h2>${T(W.next)}</h2><p>${T(W.nextP)}</p><ul>${PARTS.map(p => `<li>${T(p)}</li>`).join('')}</ul><a class="dl" href="linux-from-zero-offline.html" download>${T(W.get)}</a><small>${T(W.legal)}</small></div></section>`);
+  view(`<div class="herow"><div class="in"><div class="top"><b>Mo’s lab</b>${langs()}</div><section class="hero"><div class="say"><h1>${T(W.title)}</h1><p>${T(W.intro)}</p><button class="go" data-go="${n < 0 ? 'long-night' : LESSONS[n].id}">${n < 0 ? T(W.again) : any ? T(W.cont) + T(LESSONS[n].t) : T(W.start)}</button></div>${scene()}</section></div></div>
+  <section class="list"><div class="in"><h2>${T(W.list)}</h2><ul class="rows">${LESSONS.slice(0, 10).map(ROW).join('')}${XROW('night-shift', W.exam, W.examS, save.best, 12)}</ul></div></section>
+  <section class="list two" id="two"><div class="in"><h2>${T(W.list2)}</h2><p>${T(W.list2P)}</p><ul class="rows">${LESSONS.slice(10).map((l, i) => ROW(l, i + 10)).join('')}${XROW('long-night', W.exam2, W.exam2S, save.best2, 15)}</ul></div></section>
+  <section class="next"><div class="in"><h2>${T(W.next)}</h2><a class="dl" href="linux-from-zero-offline.html" download>${T(W.get)}</a><small>${T(W.legal)}</small></div></section>`);
 }
 const bar = (t, p, l) => `<header class="bar"><button data-go="">‹ ${T(W.back)}</button><h1>${t}</h1></header>${p === undefined ? '' : `<div class="steps">${['s1', 's2', 's3'].map((s, i) => `<span class="${i === p ? 'on' : ''} ${i < p || (i === 1 && save.lab[l.id]) || (i === 2 && save.drill[l.id]) ? 'ok' : ''}">${T(W[s])}</span>`).join('')}</div>`}`;
 function read(l) {
@@ -129,53 +145,72 @@ function read(l) {
   $('#open').onclick = () => stage(l, 'lab');
 }
 let redraw = home, sh, onRun;
-const KEYS = ['Tab', '↑', '~', '/', '-', '.', '|', '>', '*', '"', '$', '&'];
+const KEYS = ['Tab', '↑', '^C', '~', '/', '-', '.', '|', '>', '*', '"', '$', '&'];
 const termHTML = () => `<div class="termbox"><div class="term" id="term"><div id="out" role="log" aria-live="polite"></div><form class="line" id="f"><label for="cmd" id="ps"></label><input id="cmd" aria-label="${T(W.cmd)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send"></form></div><div class="keys">${KEYS.map(k => `<button type="button" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div></div>`;
 function print(s, c = '') { const d = document.createElement('div'); d.className = c; d.textContent = s || ' '; $('#out').append(d); const t = $('#term'); t.scrollTop = t.scrollHeight; }
+const cur = () => sh.far || sh;
 function wire() {
-  const inp = $('#cmd'), term = $('#term'); let at = sh.hist.length;
-  const ps = () => { $('#ps').textContent = sh.prompt(); }; ps(); print(W.hello[save.lang], 's');
-  const old = d => { at = Math.max(0, Math.min(sh.hist.length, at + d)); inp.value = sh.hist[at] || ''; };
-  const tab = () => { const r = sh.complete(inp.value); if (r.line === inp.value && r.list.length) { print(sh.prompt() + inp.value, 'p'); print(r.list.join('  ')); } inp.value = r.line; };
+  const inp = $('#cmd'), term = $('#term'), H = []; let at = 0, shown = '';
+  const ps = () => { const t = cur(), q = t.pend, p = sh.prompt(), sec = !!(q && q.secret); inp.classList.toggle('sec', sec); inp.value = ''; if (q && (p.includes('\n') || p.length > 26)) { print(p + (sec ? ' ' + W.hid[save.lang] : ''), 'p'); $('#ps').textContent = '> '; shown = '> '; } else { $('#ps').textContent = p; shown = p; } };
+  print((sh.S ? W.hello2 : W.hello)[save.lang], 's'); ps();
+  const old = d => { at = Math.max(0, Math.min(H.length, at + d)); inp.value = H[at] || ''; };
+  const tab = () => { if (cur().pend) return; const r = cur().complete(inp.value); if (r.line === inp.value && r.list.length) { print(shown + inp.value, 'p'); print(r.list.join('  ')); } inp.value = r.line; };
+  const stop = () => { const t = cur(), sec = t.pend && t.pend.secret; print(shown + (sec ? '' : inp.value) + '^C', 'p'); t.pend = null; ps(); };
   $('#f').onsubmit = e => {
-    e.preventDefault(); const v = inp.value.replace(/[“”„]/g, '"').replace(/[‘’]/g, "'").replace(/—/g, '--').replace(/–/g, '-').replace(/\u00a0/g, ' ');
-    print(sh.prompt() + v, 'p'); inp.value = ''; const r = sh.run(v); at = sh.hist.length; if (r.clear) $('#out').textContent = '';
-    r.out.slice(0, 400).forEach(o => print(o.s, o.e ? 'e' : '')); ps(); if (v.trim()) onRun(r); term.scrollTop = term.scrollHeight;
+    e.preventDefault(); const q = cur().pend, v = inp.value.replace(/[“”„]/g, '"').replace(/[‘’]/g, "'").replace(/—/g, '--').replace(/–/g, '-').replace(/\u00a0/g, ' ');
+    print(shown + (q && q.secret ? '' : v), 'p'); if (!q && v.trim()) H.push(v); at = H.length; const r = sh.run(v); if (r.clear) $('#out').textContent = '';
+    r.out.slice(0, 400).forEach(o => print(o.s, o.e ? 'e' : '')); if (r.edit) return editor(r, () => { ps(); onRun(r); }); ps(); if (v.trim() || q) onRun(r); term.scrollTop = term.scrollHeight;
   };
-  inp.onkeydown = e => { if (e.key === 'Tab' && !e.shiftKey && inp.value) { e.preventDefault(); tab(); } else if (e.key === 'ArrowUp') { e.preventDefault(); old(-1); } else if (e.key === 'ArrowDown') { e.preventDefault(); old(1); } else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); $('#out').textContent = ''; } else if (e.key === 'c' && e.ctrlKey && inp.selectionStart === inp.selectionEnd) { e.preventDefault(); print(sh.prompt() + inp.value + '^C', 'p'); inp.value = ''; } };
+  inp.onkeydown = e => { if (e.key === 'Tab' && !e.shiftKey && inp.value) { e.preventDefault(); tab(); } else if (e.key === 'ArrowUp') { e.preventDefault(); old(-1); } else if (e.key === 'ArrowDown') { e.preventDefault(); old(1); } else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); $('#out').textContent = ''; } else if (e.key === 'c' && e.ctrlKey && inp.selectionStart === inp.selectionEnd) { e.preventDefault(); stop(); } else if (e.key === 'd' && e.ctrlKey && !inp.value) { e.preventDefault(); if (!cur().pend) inp.value = 'exit'; $('#f').requestSubmit(); } };
   term.onclick = () => { if (!String(getSelection())) inp.focus({ preventScroll: true }); };
-  document.querySelectorAll('.keys button').forEach(b => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => { const k = b.dataset.k; if (k === 'Tab') tab(); else if (k === '↑') old(-1); else inp.setRangeText(k, inp.selectionStart, inp.selectionEnd, 'end'); inp.focus({ preventScroll: true }); }; });
+  document.querySelectorAll('.keys button').forEach(b => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => { const k = b.dataset.k; if (k === 'Tab') tab(); else if (k === '^C') stop(); else if (k === '↑') old(-1); else inp.setRangeText(k, inp.selectionStart, inp.selectionEnd, 'end'); inp.focus({ preventScroll: true }); }; });
   if (matchMedia('(pointer:fine)').matches) inp.focus({ preventScroll: true });
 }
+// vi on the screen. A hidden text box collects the keys, so that phone keyboards work too.
+const VK = [['Esc', 'Escape'], [':', ':'], ['/', '/'], ['$', '$'], ['←', 'ArrowLeft'], ['↓', 'ArrowDown'], ['↑', 'ArrowUp'], ['→', 'ArrowRight'], ['⏎', 'Enter']];
+function editor(r, done) {
+  const v = r.edit, box = $('.termbox'), term = $('#term'), keys = box.querySelector('.keys'), el = document.createElement('div'); el.className = 'vi'; term.hidden = keys.hidden = true;
+  el.innerHTML = `<div class="vt" aria-hidden="true"></div><div class="vs"><span role="status"></span><small>${T(W.vi)}</small></div><textarea aria-label="${T(W.ed)}: ${esc(v.name)}" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" rows="1"></textarea><div class="keys">${VK.map(k => `<button type="button" data-v="${esc(k[1])}">${esc(k[0])}</button>`).join('')}</div>`; box.append(el);
+  const vt = el.querySelector('.vt'), st = el.querySelector('span'), ta = el.querySelector('textarea'), pad = ' '.repeat(12); let was = pad, comp = false;
+  const draw = () => { vt.innerHTML = v.L.map((l, y) => `<div>${v.nu ? `<span class="t">${String(y + 1).padStart(3)} </span>` : ''}${y === v.y && v.mode !== ':' ? `${esc(l.slice(0, v.x))}<b>${esc(l[v.x] || ' ')}</b>${esc(l.slice(v.x + 1))}` : esc(l)}</div>`).join('') + '<div class="t">~</div>'.repeat(3); st.textContent = v.mode === 'i' ? '-- INSERT --' : v.mode === ':' ? v.cmd + '▏' : v.msg || (v.pre ? v.pre : `${v.y + 1},${v.x + 1}`); const c = vt.querySelector('b'); if (c) { const a = vt.getBoundingClientRect(), q = c.getBoundingClientRect(); if (q.bottom > a.bottom - 8) vt.scrollTop += q.bottom - a.bottom + 24; if (q.top < a.top + 8) vt.scrollTop -= a.top - q.top + 24; } };
+  const end = () => { const q = v.close(); el.remove(); term.hidden = keys.hidden = false; q.out.forEach(o => { r.out.push(o); print(o.s, o.e ? 'e' : ''); }); done(); $('#cmd').focus({ preventScroll: true }); };
+  const key = k => { if (v.quit) return; v.key(k); if (v.quit) end(); else draw(); }, fill = () => { if (!comp) ta.value = was = pad; };
+  ta.addEventListener('compositionstart', () => { comp = true; }); ta.addEventListener('compositionend', () => { comp = false; setTimeout(fill, 0); });
+  ta.oninput = () => { const now = ta.value; let i = 0; while (i < was.length && i < now.length && was[i] === now[i]) i++; const del = was.length - i, add = now.slice(i).replace(/[“”„]/g, '"').replace(/[‘’]/g, "'").replace(/—/g, '--').replace(/\u00a0/g, ' '); was = now; for (let q = 0; q < del && !v.quit; q++) key('Backspace'); for (const c of add) { if (v.quit) break; key(c === '\n' ? 'Enter' : c); } if (!v.quit && !comp) fill(); };
+  ta.onkeydown = e => { if (e.isComposing) return; const m = { Escape: 1, Enter: 1, Backspace: 1, Delete: 1, ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1, Tab: 1 }; if (m[e.key] && !(e.key === 'Tab' && v.mode !== 'i')) { e.preventDefault(); key(e.key); fill(); } else if (e.ctrlKey && !e.altKey && e.key === 'r') { e.preventDefault(); key('Ctrl+r'); } else if (e.ctrlKey && !e.altKey && (e.key === 'c' || e.key === '[')) { e.preventDefault(); key('Escape'); } };
+  el.querySelectorAll('.keys button').forEach(b => { b.onpointerdown = e => e.preventDefault(); b.onclick = () => { comp = false; key(b.dataset.v); if (!v.quit) { fill(); ta.focus({ preventScroll: true }); } }; });
+  vt.onclick = () => ta.focus({ preventScroll: true }); fill(); draw(); ta.focus({ preventScroll: true });
+}
 function stage(l, kind) {
-  const r = rng(Date.now() % 1e9), lab = kind === 'lab', src = l[kind]; sh = new Shell(src.home(r)); const tasks = src.tasks(r); let i = 0, hint = 0, yes = lab ? '' : W.alone[save.lang], mood = 'calm', slips = 0;
+  const r = rng(Date.now() % 1e9), lab = kind === 'lab', src = l[kind]; sh = src.sys ? new Sys(src.sys(r)) : new Shell(src.home(r)); const tasks = src.tasks(r); let i = 0, hint = 0, yes = lab ? '' : W.alone[save.lang], mood = 'calm', slips = 0;
   view(`<div class="lab">${bar(T(l.t), lab ? 1 : 2, l)}<div class="work"><section class="task" id="task" aria-live="polite"></section>${termHTML()}</div></div>`);
   const draw = hop => {
     const end = i >= tasks.length, t = tasks[i], k = LESSONS.indexOf(l);
-    $('#task').innerHTML = `${face(mood, hop)}<div>${yes ? `<p class="yes">${esc(yes)}</p>` : ''}${end ? `<p class="m">${T(lab ? W.labDone : W.drillDone)}</p>` : `<p class="n">${T(W.mis)} ${i + 1} ${T(W.of)} ${tasks.length}</p><p class="m">${T(t.m)}</p>${lab ? t.h.slice(0, hint).map(h => `<p class="hint">${T(h)}</p>`).join('') : ''}`}<div class="acts">${end ? (lab ? `<button class="go" id="a">${T(W.toDrill)}</button>` : `<button class="go" id="a">${T(k + 1 < LESSONS.length ? W.nextL : W.exam)}</button><button id="b">${T(W.round)}</button>`) : `${lab && hint < 2 ? `<button id="h">${T(hint ? W.hint2 : W.hint)}</button>` : ''}${lab ? '' : `<button id="p">${T(W.practise)}</button>`}<button id="x">${T(W.reset)}</button>`}</div></div>`;
+    $('#task').innerHTML = `${face(mood, hop)}<div>${yes ? `<p class="yes">${esc(yes)}</p>` : ''}${end ? `<p class="m">${T(lab ? W.labDone : W.drillDone)}</p>` : `<p class="n">${T(W.mis)} ${i + 1} ${T(W.of)} ${tasks.length}</p><p class="m">${T(t.m)}</p>${lab ? t.h.slice(0, hint).map(h => `<p class="hint">${T(h)}</p>`).join('') : ''}`}<div class="acts">${end ? (lab ? `<button class="go" id="a">${T(W.toDrill)}</button>` : `<button class="go" id="a">${T(k === 9 ? W.exam : k + 1 < LESSONS.length ? W.nextL : W.exam2)}</button><button id="b">${T(W.round)}</button>`) : `${lab && hint < 2 ? `<button id="h">${T(hint ? W.hint2 : W.hint)}</button>` : ''}${lab ? '' : `<button id="p">${T(W.practise)}</button>`}<button id="x">${T(W.reset)}</button>`}</div></div>`;
     $('#task').scrollTop = 0; const on = (q, f) => { const e = $(q); if (e) e.onclick = f; };
     on('#h', () => { hint++; draw(); $('#cmd').focus({ preventScroll: true }); }); on('#x', () => stage(l, kind)); on('#p', () => stage(l, 'lab')); on('#b', () => stage(l, 'drill'));
-    on('#a', () => lab ? stage(l, 'drill') : go(k + 1 < LESSONS.length ? LESSONS[k + 1].id : 'night-shift'));
+    on('#a', () => lab ? stage(l, 'drill') : go(k === 9 ? 'night-shift' : k + 1 < LESSONS.length ? LESSONS[k + 1].id : 'long-night'));
   };
   redraw = draw;
   onRun = res => {
     const t = tasks[i]; if (!t) return;
-    if (t.ok(sh, res)) { yes = lab ? t.y[save.lang] : ''; print('✓ ' + W.right[save.lang], 'ok'); i++; hint = 0; slips = 0; mood = 'happy'; if (i >= tasks.length) { save[kind][l.id] = 1; keep(); } draw(true); }
+    let ok = false; try { ok = t.ok(sh, res); } catch {}
+    if (ok) { yes = lab ? t.y[save.lang] : ''; print('✓ ' + W.right[save.lang], 'ok'); i++; hint = 0; slips = 0; mood = 'happy'; if (i >= tasks.length) { save[kind][l.id] = 1; keep(); } draw(true); }
     else if (res.code && res.out.some(o => o.e)) { slips++; mood = slips > 2 ? 'sad' : 'shock'; draw(); } else if (mood !== 'calm') { mood = 'calm'; draw(); }
   };
   draw(); wire();
 }
-function examIntro() { redraw = examIntro; view(`${bar(T(W.exam))}<div class="in res"><div class="big">${face('sad')}<h2>${T(W.ex1)}</h2></div><p>${T(W.ex2)}</p><button class="go" id="s" style="justify-self:start">${T(W.exGo)}</button></div>`); $('#s').onclick = exam; }
-function exam() {
-  const r = rng(Date.now() % 1e9); sh = new Shell(EXAM.home(r)); const end = Date.now() + EXAM.minutes * 6e4; onRun = () => {};
-  view(`<div class="lab">${bar(T(W.exam))}<div class="work"><section class="sheet"><div class="r"><time id="t" aria-label="${T(W.left)}"></time><button class="go" id="hand">${T(W.hand)}</button></div><ol>${EXAM.tasks.map(t => `<li>${T(t.m)}</li>`).join('')}</ol></section>${termHTML()}</div></div>`);
+function examIntro(X) { const L = X === EXAM2; redraw = () => examIntro(X); view(`${bar(T(L ? W.exam2 : W.exam))}<div class="in res"><div class="big">${face('sad')}<h2>${T(L ? W.lx1 : W.ex1)}</h2></div><p>${T(L ? W.lx2 : W.ex2)}</p><button class="go" id="s" style="justify-self:start">${T(W.exGo)}</button></div>`); $('#s').onclick = () => exam(X); }
+function exam(X) {
+  const L = X === EXAM2, r = rng(Date.now() % 1e9); sh = L ? new Sys(X.sys(r)) : new Shell(X.home(r)); const Q = X.tasks.map(t => typeof t.m === 'function' ? t.m(r) : t.m), end = Date.now() + X.minutes * 6e4; onRun = () => {};
+  view(`<div class="lab">${bar(T(L ? W.exam2 : W.exam))}<div class="work"><section class="sheet"><div class="r"><time id="t" aria-label="${T(W.left)}"></time><button class="go" id="hand">${T(W.hand)}</button></div><ol>${Q.map(m => `<li>${T(m)}</li>`).join('')}</ol></section>${termHTML()}</div></div>`);
   wire(); redraw = () => {}; let sure = 0;
-  const fin = () => { const ok = EXAM.tasks.map(t => { try { return !!t.ok(sh, r); } catch { return false; } }), n = ok.filter(Boolean).length; save.best = Math.max(save.best, n); keep(); result(ok, n); };
+  const fin = () => { const up = !L || sh.boot(false), ok = X.tasks.map(t => { try { return up && !!t.ok(sh, r); } catch { return false; } }), n = ok.filter(Boolean).length, k = L ? 'best2' : 'best'; save[k] = Math.max(save[k] || 0, n); keep(); result(X, Q, ok, n, up); };
   const tick = () => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)); $('#t').textContent = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; if (!s) fin(); }; tick(); clock = setInterval(tick, 500);
   $('#hand').onclick = e => { if (sure) fin(); else { sure = 1; e.target.textContent = W.sure[save.lang]; setTimeout(() => { sure = 0; if (e.target.isConnected) e.target.textContent = W.hand[save.lang]; }, 4000); } };
 }
-function result(ok, n) { redraw = () => result(ok, n); const pass = n >= 9; view(`${bar(T(W.exam))}<div class="in res"><div class="big">${face(pass ? 'happy' : 'sad', pass)}<div><b>${n} ${T(W.of)} ${ok.length}</b>${T(pass ? W.pass : W.fail)}</div></div><ul>${EXAM.tasks.map((t, i) => `<li class="${ok[i] ? '' : 'no'}"><b>${T(ok[i] ? W.right : W.wrong)}</b><span>${T(t.m)}</span></li>`).join('')}</ul><div class="acts"><button class="go" id="s">${T(W.retry)}</button><button data-go="">${T(W.back)}</button></div></div>`); $('#s').onclick = examIntro; }
-function route() { const h = location.hash.slice(1), l = LESSONS.find(x => x.id === h); if (l) read(l); else if (h === 'night-shift') examIntro(); else { redraw = home; home(); } }
+function result(X, Q, ok, n, up) { const L = X === EXAM2; redraw = () => result(X, Q, ok, n, up); const pass = n >= (X.pass || 9); view(`${bar(T(L ? W.exam2 : W.exam))}<div class="in res"><div class="big">${face(pass ? 'happy' : 'sad', pass)}<div><b>${n} ${T(W.of)} ${ok.length}</b>${T(!up ? W.dead : pass ? W.pass : W.fail)}</div></div>${up ? '' : `<pre>${esc(sh.S.bootlog.slice(0, 2).map(l => l.s).join('\n'))}</pre>`}<ul>${Q.map((m, i) => `<li class="${ok[i] ? '' : 'no'}"><b>${T(ok[i] ? W.right : W.wrong)}</b><span>${T(m)}</span></li>`).join('')}</ul><div class="acts">${pass && !L ? `<button class="go" data-go="${LESSONS[10].id}">${T(W.part2)}</button>` : ''}<button ${pass && !L ? '' : 'class="go"'} id="s">${T(W.retry)}</button><button data-go="">${T(W.back)}</button></div></div>`); $('#s').onclick = () => examIntro(X); }
+function route() { const h = location.hash.slice(1), l = LESSONS.find(x => x.id === h); if (l) read(l); else if (h === 'night-shift') examIntro(EXAM); else if (h === 'long-night') examIntro(EXAM2); else { redraw = home; home(); } }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go],[data-lang]'); if (!b) return; if (b.dataset.lang) { save.lang = +b.dataset.lang; keep(); document.documentElement.lang = save.lang ? 'ro' : 'en'; redraw(); } else go(b.dataset.go); });
 addEventListener('hashchange', route);
 const vv = window.visualViewport, fit = () => document.documentElement.style.setProperty('--vh', (vv ? vv.height : innerHeight) + 'px'); fit(); (vv || window).addEventListener('resize', fit);

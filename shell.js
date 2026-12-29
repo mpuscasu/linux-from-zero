@@ -43,7 +43,7 @@ const REAL = ['vi', 'vim', 'nano', 'ssh', 'scp', 'su', 'sudo', 'dnf', 'flatpak',
 
 class Shell {
   constructor(home) {
-    this.user = 'mo'; this.host = 'rhel10'; this.home = '/home/mo'; this.hist = []; this.code = 0; this.old = null;
+    this.user = 'mo'; this.host = 'rhel10'; this.home = '/home/mo'; this.hist = []; this.code = 0; this.old = null; this.um = 0o22; this.T = CMD;
     this.cwd = this.home;
     this.root = dir({
       home: dir({ mo: dir(home || {}, { m: 0o700 }) }, R),
@@ -89,12 +89,16 @@ class Shell {
     if (!par || /\/$/.test(p)) return 'No such file or directory';
     if (par.t !== 'd') return 'Not a directory';
     if (!this.can(par, 2)) return 'Permission denied';
-    par.c[name] = file(d, { ts: Date.now() }); return '';
+    par.c[name] = file(d, { ts: Date.now(), ...this.own(par), m: 0o666 & ~this.um }); return '';
   }
-  clone(n, keep) {
+  own() { return { o: this.user, g: this.user }; }
+  label() { }
+  busy() { return false; }
+  sticky(par, n) { return !(par.m & 0o1000) || this.user === 'root' || n.o === this.user || par.o === this.user; }
+  clone(n, keep, par) {
     if (n.t === 'l') return { ...n, i: ino++ };
-    const x = { ...n, i: ino++, n: 1, o: this.user, g: this.user, ts: keep ? n.ts : Date.now() };
-    if (n.t === 'd') { x.c = {}; for (const k in n.c) x.c[k] = this.clone(n.c[k], keep); }
+    const x = { ...n, i: ino++, n: 1, ...(keep && this.user === 'root' ? {} : this.own(par)), ts: keep ? n.ts : Date.now() };
+    if (n.t === 'd') { x.c = {}; for (const k in n.c) x.c[k] = this.clone(n.c[k], keep, x); }
     return x;
   }
   prompt() {
@@ -124,8 +128,11 @@ class Shell {
     const V = s => s.replace(/\$(\?|\w+|\{\w+\})/g, (_, n) => { n = n.replace(/[{}]/g, ''); return n === '?' ? this.code : ({ HOME: this.home, USER: this.user, PWD: this.cwd, HOSTNAME: this.host, SHELL: '/bin/bash' })[n] ?? ''; });
     // private marks keep quoted specials literal
     const esc = s => s.replace(/[*?[\]{},~]/g, c => String.fromCharCode(0xE000 + c.charCodeAt(0)));
-    const un = s => s.replace(/[\uE000-\uE0FF]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xE000));
     let s = w.map((p, i) => p.q === "'" ? esc(p.s) : p.q === '"' ? esc(V(p.s)) : V(i === 0 ? p.s.replace(/^~(?=\/|$)/, this.home) : p.s)).join('');
+    return this.globs(s);
+  }
+  globs(s) {
+    const un = s => s.replace(/[\uE000-\uE0FF]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xE000));
     const br = t => {
       const m = /^(.*?)\{([^{}]*)\}(.*)$/s.exec(t); if (!m) return [t];
       let L; const r = /^(-?\d+)\.\.(-?\d+)$/.exec(m[2]);
@@ -171,41 +178,52 @@ class Shell {
     res.code = this.code; res.text = res.out.filter(o => !o.e).map(o => o.s).join('\n'); return res;
   }
   one(toks, input, last, res) {
-    const argv = [], red = {}; let both = false;
+    const argv = [], red = {}; let both = false, toErr = false;
     for (let i = 0; i < toks.length; i++) {
       const t = toks[i];
       if (t.w) { argv.push(...this.expand(t.w)); continue; }
-      if (t.op === '2>&1') { both = true; continue; }
+      if (t.op === '2>&1') { both = true; continue; } if (t.op === '>&2') { toErr = true; continue; }
       const nx = toks[++i]; if (!nx || !nx.w) { res.out.push({ s: "bash: syntax error near unexpected token `newline'", e: 1 }); this.code = 2; return ''; }
       red[t.op] = this.expand(nx.w)[0];
     }
     let out = '', err = '';
     const E = s => { err += s + '\n'; }, O = s => { out += s; };
     const fail = (p, m) => { res.out.push({ s: `bash: ${p}: ${m}`, e: 1 }); this.code = 1; return ''; };
-    if (red['<'] !== undefined) { const n = this.get(red['<']); if (!n) return fail(red['<'], 'No such file or directory'); input = n.d || ''; }
+    if (red['<'] !== undefined) { const n = red['<'] === '/dev/null' ? { d: '' } : this.get(red['<']); if (!n) return fail(red['<'], 'No such file or directory'); input = n.d || ''; }
     const op = red['>>'] !== undefined ? '>>' : red['>'] !== undefined ? '>' : red['&>'] !== undefined ? '&>' : '';
-    if (op) { const m = this.write(red[op], '', op === '>>'); if (m) return fail(red[op], m); }
+    if (op && red[op] !== '/dev/null') { const m = this.write(red[op], '', op === '>>'); if (m) return fail(red[op], m); }
     const eop = red['2>>'] !== undefined ? '2>>' : red['2>'] !== undefined ? '2>' : '';
     if (eop && red[eop] !== '/dev/null') { const m = this.write(red[eop], '', eop === '2>>'); if (m) return fail(red[eop], m); }
     if (argv.length) {
-      const [c, ...a] = argv; res.cmds.push(c); res.args.push(argv);
-      if (c.includes('/')) {
-        const n = this.get(c);
-        if (!n) { E(`bash: ${c}: No such file or directory`); this.code = 127; }
-        else if (n.t === 'd') { E(`bash: ${c}: Is a directory`); this.code = 126; }
-        else if (!this.can(n, 1)) { E(`bash: ${c}: Permission denied`); this.code = 126; }
-        else { this.depth = (this.depth || 0) + 1; if (this.depth < 6) for (const ln of n.d.split('\n')) { if (!ln.trim() || ln[0] === '#') continue; const r = this.run(ln, true); r.out.forEach(o => o.e ? E(o.s) : O(o.s + '\n')); } this.depth--; res.ran = c; }
-      } else if (a.includes('--help') && MAN[c]) { O(Shell.man(c, true)); this.code = 0; }
-      else if (Object.hasOwn(CMD, c)) { this.code = CMD[c].call(this, a, { in: input, O, E, tty: last && !op, res }) || 0; }
-      else if (REAL.includes(c)) { E(`${c}: not part of this simulator. Practise it on a real virtual machine.`); this.code = 1; }
-      else { E(`bash: ${c}: command not found`); this.code = 127; }
+      res.cmds.push(argv[0]); res.args.push(argv);
+      this.code = this.exec(argv, { in: input, O, E, tty: last && !op, res }) || 0;
     }
+    if (toErr) { err += out; out = ''; }
     if (both) { out += err; err = ''; }
     if (op) { const d = op === '&>' ? out + err : out; if (op === '&>') err = ''; if (red[op] !== '/dev/null') this.write(red[op], d, true); out = ''; }
     if (eop) { if (red[eop] !== '/dev/null') this.write(red[eop], err, true); err = ''; }
     if (err) err.replace(/\n$/, '').split('\n').forEach(s => res.out.push({ s, e: 1 }));
     if (last && out) out.replace(/\n$/, '').split('\n').forEach(s => res.out.push({ s }));
     return out;
+  }
+  exec(argv, x) {
+    const [c, ...a] = argv, E = x.E;
+    if (c.includes('/')) {
+      const n = this.get(c);
+      if (!n) { E(`bash: ${c}: No such file or directory`); return 127; }
+      if (n.t === 'd') { E(`bash: ${c}: Is a directory`); return 126; }
+      if (!this.can(n, 1)) { E(`bash: ${c}: Permission denied`); return 126; }
+      x.res.ran = c; if (n.bin) return this.exec([n.bin, ...a], x); return this.script(n.d, argv, x);
+    }
+    if (a.includes('--help') && MAN[c]) { x.O(Shell.man(c, true)); return 0; }
+    if (Object.hasOwn(this.T, c)) return this.T[c].call(this, a, x);
+    if (REAL.includes(c)) { E(`${c}: not part of this lesson. You will meet it in the second half of the lab.`); return 1; }
+    E(`bash: ${c}: command not found`); return 127;
+  }
+  script(d, argv, x) {
+    this.depth = (this.depth || 0) + 1;
+    if (this.depth < 6) for (const ln of d.split('\n')) { if (!ln.trim() || ln[0] === '#') continue; const r = this.run(ln, true); r.out.forEach(o => o.e ? x.E(o.s) : x.O(o.s + '\n')); }
+    this.depth--; return this.code;
   }
   static man(c, help) {
     const [syn, d, o] = MAN[c], k = Object.keys(o);
@@ -215,7 +233,7 @@ class Shell {
   complete(line) {
     const m = /(\S*)$/.exec(line), w = m[1], head = line.slice(0, line.length - w.length);
     let L, base = '';
-    if (!head.trim() || /[|;&]\s*$/.test(head)) { if (!w.includes('/')) L = [...Object.keys(CMD)].filter(c => c.startsWith(w)).map(c => c + ' '); }
+    if (!head.trim() || /[|;&]\s*$/.test(head)) { if (!w.includes('/')) L = [...Object.keys(this.T)].filter(c => c.startsWith(w)).map(c => c + ' '); }
     if (!L) {
       const i = w.lastIndexOf('/') + 1, p = w.slice(0, i), n = this.get((p || '.').replace(/^~/, this.home)), f = w.slice(i); base = p;
       L = n && n.t === 'd' ? Object.keys(n.c).filter(k => k.startsWith(f) && (f[0] === '.' || k[0] !== '.')).map(k => k + ((this.get(p.replace(/^~/, this.home) + k) || {}).t === 'd' ? '/' : ' ')) : [];
@@ -243,7 +261,7 @@ const opts = (a, known, withVal = '') => {
   return { o, r };
 };
 const badOpt = (c, p, x) => { x.E(p.long ? `${c}: unrecognized option '${p.bad}'` : `${c}: invalid option -- '${p.bad}'`); x.E(`Try '${c} --help' for more information.`); return 2; };
-const rwx = n => { const t = n.t === 'd' ? 'd' : n.t === 'l' ? 'l' : '-', m = n.t === 'l' ? 0o777 : n.m; let s = ''; for (let i = 8; i >= 0; i--) s += (m >> i) & 1 ? 'rwx'[(8 - i) % 3] : '-'; if (n.m & 0o1000) s = s.slice(0, 8) + 't'; return t + s + '.'; };
+const rwx = n => { const t = n.t === 'd' ? 'd' : n.t === 'l' ? 'l' : '-', m = n.t === 'l' ? 0o777 : n.m; let s = ''; for (let i = 8; i >= 0; i--) s += (m >> i) & 1 ? 'rwx'[(8 - i) % 3] : '-'; const sp = (i, b, c) => { if (n.t !== 'l' && n.m & b) s = s.slice(0, i) + (s[i] === 'x' ? c : c.toUpperCase()) + s.slice(i + 1); }; sp(2, 0o4000, 's'); sp(5, 0o2000, 's'); sp(8, 0o1000, 't'); return t + s + '.'; };
 const size = n => n.t === 'd' ? 4096 : n.t === 'l' ? n.to.length : new TextEncoder().encode(n.d).length;
 const human = b => b < 1024 ? '' + b : (b / 1024).toFixed(b < 10240 ? 1 : 0) + 'K';
 const when = ts => { const d = new Date(ts); return `${d.toLocaleString('en-US', { month: 'short' })} ${String(d.getDate()).padStart(2)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
@@ -276,16 +294,16 @@ const CMD = {
     this.old = this.cwd; this.cwd = this.abs(p);
   },
   ls(a, x) {
-    const p = opts(a, 'alhdirRSt1AF'); if (p.bad) return badOpt('ls', p, x); const o = p.o; let code = 0;
-    const show = (L) => {
+    const p = opts(a, 'alhdirRSt1AFZn'); if (p.bad) return badOpt('ls', p, x); const o = p.o; let code = 0;
+    const show = (L, base) => {
       if (o.S) L.sort((A, B) => size(B[1]) - size(A[1]) || A[0].localeCompare(B[0])); else if (o.t) L.sort((A, B) => B[1].ts - A[1].ts);
       else L.sort((A, B) => A[0].replace(/^\.+/, '').localeCompare(B[0].replace(/^\.+/, '')) || A[0].localeCompare(B[0]));
       if (o.r) L.reverse();
-      const pre = n => o.i ? n.i + ' ' : '';
+      const pre = n => o.i ? n.i + ' ' : '', z = (k, n) => o.Z ? `${n.t === 'd' ? '' : ''}system_u:object_r:${this.label(base ? base + '/' + k : k, n) || '?'}:s0 ` : '';
       if (o.l) {
-        const sz = n => o.h ? human(size(n)) : '' + size(n), w = Math.max(1, ...L.map(e => sz(e[1]).length)), uw = Math.max(1, ...L.map(e => e[1].o.length));
-        L.forEach(([k, n]) => x.O(`${pre(n)}${rwx(n)} ${n.t === 'd' ? 2 + Object.values(n.c).filter(q => q.t === 'd').length : n.n} ${n.o.padEnd(uw)} ${n.g.padEnd(uw)} ${sz(n).padStart(w)} ${when(n.ts)} ${k}${n.t === 'l' ? ' -> ' + n.to : ''}\n`));
-      } else if (L.length) x.O(L.map(([k, n]) => pre(n) + k).join(x.tty && !o[1] ? '  ' : '\n') + '\n');
+        const sz = n => o.h ? human(size(n)) : '' + size(n), w = Math.max(1, ...L.map(e => sz(e[1]).length)), uw = Math.max(1, ...L.map(e => e[1].o.length)), gw = Math.max(1, ...L.map(e => e[1].g.length));
+        L.forEach(([k, n]) => x.O(`${pre(n)}${rwx(n)} ${n.t === 'd' ? 2 + Object.values(n.c).filter(q => q.t === 'd').length : n.n} ${n.o.padEnd(uw)} ${n.g.padEnd(gw)} ${z(k, n)}${sz(n).padStart(w)} ${when(n.ts)} ${k}${n.t === 'l' ? ' -> ' + n.to : ''}\n`));
+      } else if (L.length) x.O(L.map(([k, n]) => pre(n) + z(k, n) + k).join(x.tty && !o[1] && !o.Z ? '  ' : '\n') + '\n');
     };
     const T = p.r.length ? p.r : ['.'], F = [], D = [];
     for (const f of T) {
@@ -299,7 +317,7 @@ const CMD = {
       let L = Object.entries(n.c); if (!o.a && !o.A) L = L.filter(e => e[0][0] !== '.');
       if (o.l) x.O('total ' + L.reduce((s, e) => s + (e[1].t === 'l' ? 0 : Math.ceil(size(e[1]) / 4096) * 4), 0) + '\n');
       if (o.a) L.push(['.', n], ['..', this.get(f + '/..') || n]);
-      show(L);
+      show(L, f);
       if (o.R) L.filter(e => e[1].t === 'd' && !/^\.\.?$/.test(e[0])).forEach(e => { x.O('\n'); folder(f + '/' + e[0], e[1], true); });
     };
     D.forEach(([f, n], i) => { if (i || F.length) x.O('\n'); folder(f, n, T.length > 1 || o.R); });
@@ -314,7 +332,7 @@ const CMD = {
         if (!par) { x.E(`mkdir: cannot create directory ‘${g}’: No such file or directory`); return false; }
         if (par.t !== 'd') { x.E(`mkdir: cannot create directory ‘${g}’: Not a directory`); return false; }
         if (!this.can(par, 2)) { x.E(`mkdir: cannot create directory ‘${g}’: Permission denied`); return false; }
-        par.c[name] = dir({}, { ts: Date.now(), m: p.o.m && last ? parseInt(p.o.m, 8) : 0o755 }); if (p.o.v) x.O(`mkdir: created directory '${g}'\n`); return true;
+        par.c[name] = dir({}, { ts: Date.now(), ...this.own(par), m: p.o.m && last ? parseInt(p.o.m, 8) : 0o777 & ~this.um | par.m & 0o2000 }); if (p.o.v) x.O(`mkdir: created directory '${g}'\n`); return true;
       };
       const g = f.replace(/\/+$/, '') || '/';
       if (p.o.p) { const s = g.split('/'); let ok = true; for (let i = 1; i <= s.length && ok; i++) { const q = s.slice(0, i).join('/'); if (q && q !== '.' && q !== '..') ok = mk(q, i === s.length); } if (!ok) code = 1; } else if (!mk(g, true)) code = 1;
@@ -331,7 +349,8 @@ const CMD = {
       if (this.abs(f) === '/') { x.E("rm: it is dangerous to operate recursively on '/'"); x.E('rm: use --no-preserve-root to override this failsafe'); code = 1; continue; }
       if (!n) { if (!p.o.f) { x.E(`rm: cannot remove '${f}': No such file or directory`); code = 1; } continue; }
       if (n.t === 'd' && !p.o.r && !p.o.R) { x.E(`rm: cannot remove '${f}': Is a directory`); code = 1; continue; }
-      if (!this.can(par, 2)) { x.E(`rm: cannot remove '${f}': Permission denied`); code = 1; continue; }
+      if (!this.can(par, 2) || !this.sticky(par, n)) { x.E(`rm: cannot remove '${f}': ${this.can(par, 2) ? 'Operation not permitted' : 'Permission denied'}`); code = 1; continue; }
+      if (this.busy(f)) { x.E(`rm: cannot remove '${f}': Device or resource busy`); code = 1; continue; }
       if (n.t === 'f') n.n--; delete par.c[name]; if (p.o.v) x.O(`removed ${n.t === 'd' ? 'directory ' : ''}'${f}'\n`);
       if (!this.get(this.cwd)) this.cwd = this.home;
     }
@@ -372,18 +391,18 @@ const CMD = {
   },
   chmod(a, x) {
     let rec = false; if (a[0] === '-R') { rec = true; a = a.slice(1); } const [m, ...F] = a; if (!m) { x.E('chmod: missing operand'); return 1; } if (!F.length) { x.E(`chmod: missing operand after ‘${m}’`); return 1; }
-    const num = /^[0-7]{1,4}$/.test(m); if (!num && !/^([ugoa]*[-+=][rwxX]*)(,[ugoa]*[-+=][rwxX]*)*$/.test(m)) { x.E(`chmod: invalid mode: ‘${m}’`); return 1; } let code = 0;
+    const num = /^[0-7]{1,4}$/.test(m); if (!num && !/^([ugoa]*[-+=][rwxXst]*)(,[ugoa]*[-+=][rwxXst]*)*$/.test(m)) { x.E(`chmod: invalid mode: ‘${m}’`); return 1; } let code = 0;
     const ap = n => {
-      if (num) n.m = parseInt(m, 8); else for (const q of m.split(',')) { const [, w, op, b] = /^([ugoa]*)([-+=])(.*)$/.exec(q); let v = 0; for (const c of b) v |= { r: 4, w: 2, x: 1, X: n.t === 'd' ? 1 : 0 }[c]; for (const c of (w || 'a').replace('a', 'ugo')) { const s = { u: 6, g: 3, o: 0 }[c]; n.m = op === '+' ? n.m | v << s : op === '-' ? n.m & ~(v << s) : n.m & ~(7 << s) | v << s; } }
+      if (num) n.m = parseInt(m, 8) | (n.t === 'd' && m.length < 4 ? n.m & 0o6000 : 0); else for (const q of m.split(',')) { const [, w, op, b] = /^([ugoa]*)([-+=])(.*)$/.exec(q); let v = 0; for (const c of b) { v |= { r: 4, w: 2, x: 1, X: n.t === 'd' ? 1 : 0 }[c] || 0; const sb = c === 't' ? 0o1000 : c === 's' ? (/u/.test(w) || !w ? 0o4000 : 0) | (/g/.test(w) || !w ? 0o2000 : 0) : 0; if (sb) n.m = op === '-' ? n.m & ~sb : n.m | sb; } for (const c of (w || 'a').replace('a', 'ugo')) { const s = { u: 6, g: 3, o: 0 }[c]; n.m = op === '+' ? n.m | v << s : op === '-' ? n.m & ~(v << s) : n.m & ~(7 << s) | v << s; } }
       if (rec && n.t === 'd') Object.values(n.c).forEach(ap);
     };
-    for (const f of F) { const n = this.get(f); if (!n) { x.E(`chmod: cannot access '${f}': No such file or directory`); code = 1; } else if (n.o !== this.user) { x.E(`chmod: changing permissions of '${f}': Operation not permitted`); code = 1; } else ap(n); } return code;
+    for (const f of F) { const n = this.get(f); if (!n) { x.E(`chmod: cannot access '${f}': No such file or directory`); code = 1; } else if (n.o !== this.user && this.user !== 'root') { x.E(`chmod: changing permissions of '${f}': Operation not permitted`); code = 1; } else ap(n); } return code;
   },
   ln(a, x) {
     const p = opts(a, 'sfv'); if (p.bad) return badOpt('ln', p, x); let [t, l] = p.r; if (!t) { x.E('ln: missing file operand'); return 1; } l = l || t.split('/').pop(); const dn = this.get(l); if (dn && dn.t === 'd') l = l.replace(/\/$/, '') + '/' + t.split('/').pop();
     const [pp, name] = this.split(l), par = this.get(pp), kind = p.o.s ? 'symbolic link' : 'hard link'; if (!par || par.t !== 'd') { x.E(`ln: failed to create ${kind} '${l}': No such file or directory`); return 1; } if (!this.can(par, 2)) { x.E(`ln: failed to create ${kind} '${l}': Permission denied`); return 1; }
     if (par.c[name]) { if (!p.o.f) { x.E(`ln: failed to create ${kind} '${l}': File exists`); return 1; } if (par.c[name].t === 'f') par.c[name].n--; delete par.c[name]; }
-    if (p.o.s) { par.c[name] = { t: 'l', to: t, m: 0o777, o: this.user, g: this.user, ts: Date.now(), n: 1, i: ino++ }; return 0; }
+    if (p.o.s) { par.c[name] = { t: 'l', to: t, m: 0o777, ...this.own(par), ts: Date.now(), n: 1, i: ino++ }; return 0; }
     const n = this.get(t); if (!n) { x.E(`ln: failed to access '${t}': No such file or directory`); return 1; } if (n.t === 'd') { x.E(`ln: ${t}: hard link not allowed for directory`); return 1; } n.n++; par.c[name] = n;
   },
   readlink(a, x) { const n = this.get(a[a.length - 1] || '', false); if (!n || n.t !== 'l') return 1; x.O((a[0] === '-f' ? this.abs(this.split(a[1])[0] + '/' + n.to) : n.to) + '\n'); },
@@ -427,12 +446,13 @@ function move(c, a, x) {
     if (!this.can(par, 2) || c === 'mv' && !this.can(this.get(this.split(f)[0]), 2)) { bad(`cannot ${c === 'cp' ? 'create regular file' : 'move \'' + f + '\' to'} '${to}': Permission denied`); continue; }
     if (ex && ex.t === 'd' && n.t !== 'd') { bad(`cannot overwrite directory '${to}' with non-directory`); continue; } if (ex && ex.t !== 'd' && n.t === 'd') { bad(`cannot overwrite non-directory '${to}' with directory '${f}'`); continue; }
     if (o.n && ex) continue;
-    if (c === 'mv') { const [sp, sn] = this.split(f); delete this.get(sp).c[sn]; par.c[name] = n; if (this.cwd === src || this.cwd.startsWith(src + '/')) this.cwd = dst + this.cwd.slice(src.length); if (o.v) x.O(`renamed '${f}' -> '${to}'\n`); }
+    if (c === 'mv') { if (this.busy(f)) { bad(`cannot move '${f}': Device or resource busy`); continue; } n.ctx = n.ctx || this.label(src, n); const [sp, sn] = this.split(f); delete this.get(sp).c[sn]; par.c[name] = n; if (this.cwd === src || this.cwd.startsWith(src + '/')) this.cwd = dst + this.cwd.slice(src.length); if (o.v) x.O(`renamed '${f}' -> '${to}'\n`); }
     else {
-      const put = (P, k, q) => { const e = P.c[k]; if (q.t === 'd' && e && e.t === 'd') Object.keys(q.c).forEach(z => put(e, z, q.c[z])); else if (q.t === 'f' && e && e.t === 'f') { e.d = q.d; e.arc = q.arc; e.ts = Date.now(); if (o.a || o.p) e.m = q.m; } else P.c[k] = this.clone(q, o.a || o.p); }; put(par, name, n); if (o.v) x.O(`'${f}' -> '${to}'\n`);
+      const put = (P, k, q) => { const e = P.c[k]; if (q.t === 'd' && e && e.t === 'd') Object.keys(q.c).forEach(z => put(e, z, q.c[z])); else if (q.t === 'f' && e && e.t === 'f') { e.d = q.d; e.arc = q.arc; e.ts = Date.now(); if (o.a || o.p) e.m = q.m; } else P.c[k] = this.clone(q, o.a || o.p, P); }; put(par, name, n); if (o.v) x.O(`'${f}' -> '${to}'\n`);
     }
   }
   return code;
 }
+G.KIT = { CMD, MAN, opts, badOpt, lines, size, when, rwx, human, readAll, next: () => ino++ };
 G.Shell = Shell; G.dir = dir; G.file = file; G.MANPAGES = MAN;
 })(typeof window === 'undefined' ? globalThis : window);
